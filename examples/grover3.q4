@@ -1,0 +1,43 @@
+# Grover search on 3 qubits
+# Problem: Find the marked item |q2 q1 q0> = 101 among 8 with two Grover iterations.
+# Expected: 0101 with probability 121/128 = 0.9453125; each of the other seven keys 0000..0111 with probability 1/128 = 0.0078125.
+H 0
+H 1
+H 2
+# iteration 1: oracle
+X 1
+CCZ 0 1 2
+X 1
+# iteration 1: diffusion
+H 0
+H 1
+H 2
+X 0
+X 1
+X 2
+CCZ 0 1 2
+X 0
+X 1
+X 2
+H 0
+H 1
+H 2
+# iteration 2: oracle
+X 1
+CCZ 0 1 2
+X 1
+# iteration 2: diffusion
+H 0
+H 1
+H 2
+X 0
+X 1
+X 2
+CCZ 0 1 2
+X 0
+X 1
+X 2
+H 0
+H 1
+H 2
+MEASURE ALL

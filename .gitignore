@@ -1,0 +1,36 @@
+# Rust build output
+/target/
+/.cc-cache/
+**/*.rs.bk
+*.pdb
+
+# Python bytecode (left over from the earlier Python implementation)
+__pycache__/
+*.py[cod]
+
+# Environment / secrets
+.env
+.env.*
+
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+*~
+
+# Editors / IDEs
+.idea/
+.vscode/
+*.iml
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# TLA+ / TLC model-checker output
+states/
+*_TTrace_*.tla
+*_TTrace_*.bin
+*.tlc.out
+tlc-results/
+.tlacache/

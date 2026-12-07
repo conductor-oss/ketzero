@@ -1,0 +1,3 @@
+# Two Hadamards in a row interfere: the amplitudes cancel and qubit 0 returns to 0.
+H 0
+H 0

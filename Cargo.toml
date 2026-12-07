@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/qsim4-core",
+    "crates/qsim4-lang",
+    "crates/qsim4-examples",
+    "crates/qsim4-cli",
+    "crates/qsim4-guide",
+]
+
+[profile.release]

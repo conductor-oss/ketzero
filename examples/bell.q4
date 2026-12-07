@@ -1,0 +1,5 @@
+# Bell pair
+# Problem: Entangle two qubits so that measuring one tells you the other: the maximally entangled state (|00> + |11>)/sqrt(2).
+# Expected: 0000 with probability 0.5, 0011 with probability 0.5 (sampled q3q2q1q0; 0001 and 0010 never occur).
+H 0
+CX 0 1

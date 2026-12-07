@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Examples, part 1: Bell to Deutsch-Jozsa — KetZero guide</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<nav class="guide-nav" aria-label="Guide chapters">
+  <a class="guide-brand" href="index.html" aria-label="KetZero home"><span class="guide-logo" aria-hidden="true">|0⟩</span><span class="guide-brand-name">KetZero</span></a>
+  <a href="index.html">Home</a>
+  <a href="how-quantum-computers-work.html">How quantum computers work</a>
+  <a href="examples-foundations.html" aria-current="page">Examples: foundations</a>
+  <a href="examples-algorithms.html">Examples: algorithms</a>
+  <a href="writing-programs.html">Writing programs</a>
+  <button type="button" class="guide-theme-btn" data-action="toggle-theme">Theme</button>
+</nav>
+<main data-guide-chapter="foundations" data-prev-page="how-quantum-computers-work.html" data-next-page="examples-algorithms.html" data-next-label="Algorithms Lab: Oracles, Grover &amp; QFT →">
+  <h1>Examples, part 1: Bell pair to Deutsch-Jozsa</h1>
+  <p class="lead">Six hands-on circuit labs, moving from a two-qubit Bell pair to your first quantum oracle algorithm. Step through each program one instruction at a time, scrub the timeline, inspect amplitudes, and fork any circuit in the live sandbox. Bitstrings are big-endian: <code>q3q2q1q0</code> for qubits and <code>c3c2c1c0</code> for classical bits (qubit 0 is rightmost).</p>
+
+  <section id="bell" data-step-title="Bell pair">
+    <h2>Bell pair</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q1</code> &middot; Gates: <code>H</code>, <code>CX</code> &middot; Mode: <code>Static sampling (q3q2q1q0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Entangle two qubits so that measuring one tells you the other: the maximally entangled state (|00&gt; + |11&gt;)/√2. This is the basic building block of teleportation, superdense coding and most other entanglement protocols.</p>
+    <h3>The program</h3>
+<pre class="q4"># Bell pair
+# Problem: Entangle two qubits so that measuring one tells you the other: the maximally entangled state (|00&gt; + |11&gt;)/sqrt(2).
+# Expected: 0000 with probability 0.5, 0011 with probability 0.5 (sampled q3q2q1q0; 0001 and 0010 never occur).
+H 0
+CX 0 1</pre>
+    <h3>What each instruction does</h3>
+    <ol>
+      <li><code>H 0</code> — the Hadamard gate puts qubit 0 into an equal superposition. The state is (|0000&gt; + |0001&gt;)/√2: two basis states, each with amplitude 0.7071 and probability 0.5.</li>
+      <li><code>CX 0 1</code> — controlled-NOT with qubit 0 as control and qubit 1 as target. It flips qubit 1 only in the branch where qubit 0 is 1, turning |0001&gt; into |0011&gt; and leaving |0000&gt; alone. The state is now (|0000&gt; + |0011&gt;)/√2, which cannot be written as a product of one-qubit states: the qubits are entangled.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="bell"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub across the 3 timeline dots or click line <code>CX 0 1</code> in the source pane to jump straight to the entangling gate. Tap the <code>|0000&gt;</code> and <code>|0011&gt;</code> bars to inspect their exact amplitudes (<code>0.707107 + 0i</code>, phase <code>0°</code>). Then click <strong>Edit &amp; experiment live</strong> and add <code>X 0</code> at the very top: watch the sign flip into the phase-flipped Bell state <code>(|0000&gt; − |0011&gt;)/√2</code>.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>The program never measures, so KetZero runs it once and samples the final state. <code>0000</code> appears with probability 0.5 and <code>0011</code> with probability 0.5 (bitstrings are written q3q2q1q0, qubit 0 on the right). The outcomes <code>0001</code> and <code>0010</code> never occur: the two qubits always agree.</p>
+    <p>Run it yourself: <code>ketzero examples run bell</code> (add <code>--state</code> to see the final amplitudes, or <code>--json</code> for machine-readable output). The built-in self-check is <code>ketzero examples check</code>.</p>
+
+    <div class="guide-quiz" data-answer="b">
+      <div class="quiz-title">Check your understanding: Bell correlations</div>
+      <p class="quiz-prompt">In the Bell state <code>(|0000&gt; + |0011&gt;)/√2</code>, suppose you measure qubit 0 and observe <code>1</code>. What must qubit 1 collapse to?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">50% chance of 0 and 50% chance of 1</button>
+        <button type="button" class="quiz-option" data-choice="b" data-feedback="Measuring q0 = 1 leaves only the |0011&gt; branch, so q1 is guaranteed to be 1.">1 with 100% certainty</button>
+        <button type="button" class="quiz-option" data-choice="c">0 with 100% certainty</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">Because <code>|0001&gt;</code> and <code>|0010&gt;</code> have zero amplitude, observing <code>q0 = 1</code> collapses the entire state to <code>|0011&gt;</code>, locking <code>q1 = 1</code> instantaneously.</div>
+    </div>
+  </section>
+
+  <section id="ghz4" data-step-title="GHZ state (4 qubits)">
+    <h2>GHZ state on four qubits</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code> &middot; Gates: <code>H</code>, <code>CX</code> &middot; Mode: <code>Static sampling (q3q2q1q0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Entangle all four qubits into (|0000&gt; + |1111&gt;)/√2, so that every qubit agrees with every other. It is the Bell pair stretched across the whole machine.</p>
+    <h3>The program</h3>
+<pre class="q4"># GHZ state on four qubits
+# Problem: Entangle all four qubits into (|0000&gt; + |1111&gt;)/sqrt(2), so that every qubit agrees with every other.
+# Expected: 0000 with probability 0.5, 1111 with probability 0.5 (sampled q3q2q1q0).
+H 0
+CX 0 1
+CX 1 2
+CX 2 3</pre>
+    <h3>What each instruction does</h3>
+    <ol>
+      <li><code>H 0</code> — qubit 0 goes into superposition: (|0000&gt; + |0001&gt;)/√2.</li>
+      <li><code>CX 0 1</code> — copies the 1 branch onto qubit 1: (|0000&gt; + |0011&gt;)/√2, a Bell pair.</li>
+      <li><code>CX 1 2</code> — qubit 1 now controls qubit 2, so the 1 branch grows to |0111&gt;: (|0000&gt; + |0111&gt;)/√2.</li>
+      <li><code>CX 2 3</code> — the last link in the chain: the 1 branch becomes |1111&gt;. Final state (|0000&gt; + |1111&gt;)/√2.</li>
+    </ol>
+    <p>Each <code>CX</code> passes the 'am I 1?' information one qubit further along, like a row of dominoes. Only two basis states ever carry amplitude, so the animation's bars show exactly two tall columns.</p>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="ghz4"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Click each line <code>CX 0 1</code>, <code>CX 1 2</code>, <code>CX 2 3</code> in sequence and watch the right-hand bar march across the spectrum: <code>|0001&gt;</code> &rarr; <code>|0011&gt;</code> &rarr; <code>|0111&gt;</code> &rarr; <code>|1111&gt;</code> while <code>|0000&gt;</code> stays anchored. Click <strong>Edit &amp; experiment live</strong> and try appending <code>X 2</code> at the end: the pair shifts from <code>0000/1111</code> to <code>0100/1011</code>.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p><code>0000</code> with probability 0.5 and <code>1111</code> with probability 0.5, sampled in q3q2q1q0 order. No other outcome has any probability.</p>
+    <p>Run it yourself: <code>ketzero examples run ghz4</code> (add <code>--state</code> to see the final amplitudes, or <code>--json</code> for machine-readable output). The built-in self-check is <code>ketzero examples check</code>.</p>
+  </section>
+
+  <section id="qrng" data-step-title="Quantum RNG">
+    <h2>Quantum random number generator</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code>, <code>c0–c3</code> &middot; Gates: <code>H</code>, <code>MEASURE ALL</code> &middot; Mode: <code>Dynamic per-shot (c3c2c1c0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Produce a uniformly random 4-bit number by putting every qubit in superposition and measuring it. Unlike a pseudo-random generator, the randomness comes from the measurement rule itself (the simulator uses its seeded random source to stand in for nature).</p>
+    <h3>The program</h3>
+<pre class="q4"># Quantum random number generator
+# Problem: Produce a uniformly random 4-bit number by putting every qubit in superposition and measuring it.
+# Expected: each of the 16 outcomes 0000..1111 (c3c2c1c0) with probability 1/16 = 0.0625.
+H 0
+H 1
+H 2
+H 3
+MEASURE ALL</pre>
+    <h3>What each instruction does</h3>
+    <ol>
+      <li><code>H 0</code> — qubit 0 in an equal superposition.</li>
+      <li><code>H 1</code> — qubit 1 likewise; the state is a uniform superposition over four basis states.</li>
+      <li><code>H 2</code> — qubit 2 likewise, eight basis states.</li>
+      <li><code>H 3</code> — qubit 3 likewise. Now all 16 basis states have amplitude 0.25 and probability 0.0625: the bars in the animation are all the same height.</li>
+      <li><code>MEASURE ALL</code> — measures qubit i into classical bit i for i = 0..3. Each qubit collapses to 0 or 1 with probability 0.5, independently, and the classical register holds one random 4-bit number.</li>
+    </ol>
+    <p>Because this program measures, KetZero re-runs the whole circuit for every shot and counts the classical register (c3c2c1c0), whereas Bell and GHZ sample one final state. The single run shown in the player is one reproducible shot; the histogram after the last step shows many.</p>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="qrng"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub to frame 4 (just after <code>H 3</code>) and tap any bar to verify every basis state sits at amplitude <code>0.250000</code> (<code>6.3%</code>). Then advance one step onto <code>MEASURE ALL</code>: all 16 bars collapse onto a single classical outcome while the shot histogram below shows the uniform <code>1/16</code> distribution across all 4000 runs. Click <strong>Edit &amp; experiment live</strong> and delete <code>H 1</code> and <code>H 3</code> to create a random 2-bit generator over <code>{0000, 0001, 0100, 0101}</code>.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>Each of the 16 outcomes <code>0000</code> to <code>1111</code> (read as c3c2c1c0) occurs with probability 1/16 = 0.0625. With the default 4000-sample check the observed frequencies agree within a few percent.</p>
+    <p>Run it yourself: <code>ketzero examples run qrng</code> (add <code>--state</code> to see the final amplitudes, or <code>--json</code> for machine-readable output). The built-in self-check is <code>ketzero examples check</code>.</p>
+
+    <div class="guide-quiz" data-answer="c">
+      <div class="quiz-title">Check your understanding: Uniform superposition</div>
+      <p class="quiz-prompt">Right after the four <code>H</code> gates (before <code>MEASURE ALL</code>), what is the probability of each of the 16 basis states in <code>qrng</code>?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">1/4 = 0.25</button>
+        <button type="button" class="quiz-option" data-choice="b">1/8 = 0.125</button>
+        <button type="button" class="quiz-option" data-choice="c" data-feedback="Amplitude is (1/√2)⁴ = 1/4 = 0.25, so probability is 0.25² = 1/16.">1/16 = 0.0625</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">Each Hadamard splits probability in half, so four independent Hadamards distribute total probability <code>1</code> evenly over <code>2⁴ = 16</code> basis states (amplitude <code>0.25</code>, probability <code>0.0625</code> each).</div>
+    </div>
+  </section>
+
+  <section id="superdense" data-step-title="Superdense coding">
+    <h2>Superdense coding</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q1</code>, <code>c0–c1</code> &middot; Gates: <code>H</code>, <code>CX</code>, <code>X</code>, <code>Z</code>, <code>MEASURE</code> &middot; Mode: <code>Deterministic (c3c2c1c0)</code> &middot; Check: <code>1000 shots</code></p>
+    <p><strong>Problem.</strong> Send two classical bits (m1 m0 = 11) from Alice to Bob by transmitting a single qubit of a shared Bell pair. Entanglement lets one qubit carry two bits.</p>
+    <h3>The program</h3>
+<pre class="q4"># Superdense coding
+# Problem: Send two classical bits (m1 m0 = 11) from Alice to Bob by transmitting a single qubit of a shared Bell pair.
+# Expected: 0011 with probability 1 (c0 = Z-bit = 1, c1 = X-bit = 1).
+# To change the message: drop the X line (m1 = 0) and/or the Z line (m0 = 0).
+H 0
+CX 0 1
+# Alice encodes
+X 0
+Z 0
+# Bob decodes
+CX 0 1
+H 0
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1</pre>
+    <h3>What each instruction does</h3>
+    <ol>
+      <li><code>H 0 / CX 0 1</code> — create the shared Bell pair (|00&gt; + |11&gt;)/√2 on qubits 0 and 1. Alice holds qubit 0, Bob holds qubit 1.</li>
+      <li><code>X 0</code> — Alice's first encoding step (bit m1 = 1): flips qubit 0 in both branches, giving (|01&gt; + |10&gt;)/√2 on q1q0.</li>
+      <li><code>Z 0</code> — Alice's second step (bit m0 = 1): Z puts a minus sign on branches where qubit 0 is 1, giving (−|01&gt; + |10&gt;)/√2. The sign is invisible to measurement for now but is information Bob can reach.</li>
+      <li><code>CX 0 1</code> — Bob starts decoding: qubit 0 controls qubit 1, giving (|10&gt; − |11&gt;)/√2 = |1&gt; ⊗ (|0&gt; − |1&gt;)/√2.</li>
+      <li><code>H 0</code> — Bob's Hadamard turns the minus superposition into a definite 1 on qubit 0. The state is exactly |0011&gt;.</li>
+      <li><code>MEASURE 0 -&gt; 0</code> — reads qubit 0 into classical bit 0 and gets 1 with certainty.</li>
+      <li><code>MEASURE 1 -&gt; 1</code> — reads qubit 1 into classical bit 1 and gets 1 with certainty.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="superdense"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Click line <code>Z 0</code> in the player: notice that both bars stay at 50%, yet <code>|0001&gt;</code> changes hue! Tap <code>|0001&gt;</code> to confirm in the inspector that its amplitude flipped to <code>-0.707107 + 0i</code> (phase <code>180°</code>). Next, click <strong>Edit &amp; experiment live</strong> and comment out <code>X 0</code> with <code>#</code> to send message <code>01</code> (<code>c1=0, c0=1</code>) and verify the result switches to <code>0001</code>.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p><code>0011</code> with probability 1, every shot: c0 = 1 is the Z-bit and c1 = 1 is the X-bit, so Bob recovers the message 11 exactly. To send another message, drop the <code>X 0</code> line (m1 = 0) and/or the <code>Z 0</code> line (m0 = 0).</p>
+    <p>Run it yourself: <code>ketzero examples run superdense</code> (add <code>--state</code> to see the final amplitudes, or <code>--json</code> for machine-readable output). The built-in self-check is <code>ketzero examples check</code>.</p>
+
+    <div class="guide-quiz" data-answer="a">
+      <div class="quiz-title">Check your understanding: Encoding a 2-bit message</div>
+      <p class="quiz-prompt">In <code>superdense</code>, if Alice omits <code>Z 0</code> (so <code>m0 = 0</code>) and keeps only <code>X 0</code> (<code>m1 = 1</code>), what bitstring <code>c3c2c1c0</code> does Bob measure?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a" data-feedback="c1 encodes the X-bit (1) and c0 encodes the Z-bit (0), giving c3c2c1c0 = 0010.">0010</button>
+        <button type="button" class="quiz-option" data-choice="b">0001</button>
+        <button type="button" class="quiz-option" data-choice="c">0011</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">After Bob's <code>CX 0 1</code> and <code>H 0</code> decoding, <code>q1</code> carries the X-bit (<code>m1 = 1</code>) and <code>q0</code> carries the Z-bit (<code>m0 = 0</code>), so <code>c3c2c1c0</code> evaluates to <code>0010</code>.</div>
+    </div>
+  </section>
+
+  <section id="teleport" data-step-title="Quantum teleportation">
+    <h2>Quantum teleportation</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q2</code>, <code>c0–c2</code> &middot; Gates: <code>RY</code>, <code>H</code>, <code>CX</code>, <code>MEASURE</code>, <code>IF</code> &middot; Mode: <code>Dynamic conditional (c3c2c1c0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Teleport the state RY(π/3)|0&gt; from qubit 0 to qubit 2 using a shared Bell pair and two classical bits of corrections. The qubit's state moves; nothing is copied, and the classical bits are what make it work.</p>
+    <h3>The program</h3>
+<pre class="q4"># Quantum teleportation
+# Problem: Teleport the state RY(pi/3)|0&gt; from qubit 0 to qubit 2 using a shared Bell pair and two classical bits of corrections.
+# Expected: c2 is always 0 (state arrived; un-preparing it gives |0&gt;); c1 c0 uniform: 0000, 0001, 0010, 0011 each 0.25.
+RY 0 pi/3
+H 1
+CX 1 2
+CX 0 1
+H 0
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1
+IF 1 == 1 X 2
+IF 0 == 1 Z 2
+# un-prepare the message on qubit 2 and check it is |0&gt;
+RY 2 -pi/3
+MEASURE 2 -&gt; 2</pre>
+    <h3>What each instruction does</h3>
+    <ol>
+      <li><code>RY 0 pi/3</code> — prepares the message on qubit 0: cos(π/6)|0&gt; + sin(π/6)|1&gt;.</li>
+      <li><code>H 1 / CX 1 2</code> — build a Bell pair between qubits 1 and 2. Qubit 2 will be the destination.</li>
+      <li><code>CX 0 1 / H 0</code> — a Bell-basis rotation of the message qubit and its half of the pair. Now the state of qubit 2 is the message up to an X and/or a Z error, depending on qubits 0 and 1.</li>
+      <li><code>MEASURE 0 -&gt; 0</code> — measures qubit 0 into c0 (random); this is the Z-correction bit.</li>
+      <li><code>MEASURE 1 -&gt; 1</code> — measures qubit 1 into c1 (random); this is the X-correction bit.</li>
+      <li><code>IF 1 == 1 X 2</code> — if c1 is 1, apply X to qubit 2 to undo the bit-flip.</li>
+      <li><code>IF 0 == 1 Z 2</code> — if c0 is 1, apply Z to qubit 2 to undo the phase-flip. Qubit 2 now holds the original message.</li>
+      <li><code>RY 2 -pi/3</code> — un-prepares the message on qubit 2; if teleportation worked, qubit 2 is back at |0&gt;.</li>
+      <li><code>MEASURE 2 -&gt; 2</code> — reads qubit 2 into c2, which must be 0.</li>
+    </ol>
+    <p>In the animation, steps with a false <code>IF</code> condition show 'skipped: condition false': the gate is validated but not applied, and which of them are skipped depends on the measurement outcomes of that shot.</p>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="teleport"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub to lines <code>IF 1 == 1 X 2</code> and <code>IF 0 == 1 Z 2</code>: watch the classical register readout <code>c3c2c1c0</code> and see which conditional gate is skipped (<code>skipped: condition false</code>). Then click <strong>Edit &amp; experiment live</strong> and delete <code>IF 1 == 1 X 2</code>: without the bit-flip correction, shots with <code>c1 = 1</code> fail the un-preparation check a quarter of the time and land on <code>c2 = 1</code> (outcomes <code>0110</code> and <code>0111</code>).</p>
+    </div>
+    <h3>Expected result</h3>
+    <p><code>c2</code> is always 0: the state arrived intact, so un-preparing it gives |0&gt;. The correction bits c1 c0 are uniformly random, so <code>0000</code>, <code>0001</code>, <code>0010</code> and <code>0011</code> each appear with probability 0.25.</p>
+    <p>Run it yourself: <code>ketzero examples run teleport</code> (add <code>--state</code> to see the final amplitudes, or <code>--json</code> for machine-readable output). The built-in self-check is <code>ketzero examples check</code>.</p>
+  </section>
+
+  <section id="deutsch-jozsa" data-step-title="Deutsch-Jozsa">
+    <h2>Deutsch-Jozsa</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code>, <code>c0–c2</code> &middot; Gates: <code>X</code>, <code>H</code>, <code>CX</code>, <code>CCX</code>, <code>MEASURE</code> &middot; Mode: <code>Dynamic per-shot (c3c2c1c0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Decide with one oracle query whether f(x) = x2 XOR (x0 AND x1) on 3 bits is constant or balanced. This f is balanced. A classical computer might need up to five evaluations to be sure; the quantum circuit asks once. Inputs are qubits 0 to 2 and the ancilla is qubit 3.</p>
+    <h3>The program</h3>
+<pre class="q4"># Deutsch-Jozsa
+# Problem: Decide with one oracle query whether f(x) = x2 XOR (x0 AND x1) on 3 bits is constant or balanced (it is balanced). Inputs q0..q2, ancilla q3.
+# Expected: any measured input register other than 000 means balanced: 0100, 0101, 0110, 0111 each with probability 1/4; 0000 is impossible. (Replace the oracle lines by nothing, i.e. constant f=0, and the result is always 0000.)
+X 3
+H 0
+H 1
+H 2
+H 3
+# oracle: f = x2 XOR (x0 AND x1)
+CX 2 3
+CCX 0 1 3
+H 0
+H 1
+H 2
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1
+MEASURE 2 -&gt; 2</pre>
+    <h3>What each instruction does</h3>
+    <ol>
+      <li><code>X 3</code> — sets the ancilla qubit 3 to |1&gt;.</li>
+      <li><code>H 0 / H 1 / H 2 / H 3</code> — the inputs go into a uniform superposition over all eight x, and the ancilla becomes (|0&gt; − |1&gt;)/√2.</li>
+      <li><code>CX 2 3</code> — the first part of the oracle: flips the ancilla when x2 = 1. Because the ancilla is in the minus state, a flip is just a −1 phase on that branch (phase kickback).</li>
+      <li><code>CCX 0 1 3</code> — the second part: flips the ancilla when x0 AND x1 are both 1, adding another −1. Together each branch x carries phase (−1)^f(x).</li>
+      <li><code>H 0 / H 1 / H 2</code> — interfere the input branches. For a constant f all amplitude would return to 000; for this balanced f the amplitude on 000 cancels exactly.</li>
+      <li><code>MEASURE 0 -&gt; 0 / 1 -&gt; 1 / 2 -&gt; 2</code> — read the input register into c0 c1 c2. Any nonzero result proves f is balanced.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="deutsch-jozsa"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub between line <code>H 3</code> and line <code>CCX 0 1 3</code>: all 16 basis states stay equal in height, while the bars where <code>f(x) = 1</code> shift phase by <code>180°</code>. After the closing Hadamards, notice that <code>|0000&gt;</code> and <code>|1000&gt;</code> have zero height. Click <strong>Edit &amp; experiment live</strong> and remove <code>CX 2 3</code> and <code>CCX 0 1 3</code> (a constant <code>f = 0</code> oracle) to watch <code>0000</code> appear on 100% of shots.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>Any measured input register other than 000 means balanced: <code>0100</code>, <code>0101</code>, <code>0110</code> and <code>0111</code> each with probability 1/4, and <code>0000</code> is impossible. If you delete the oracle lines (a constant f = 0), the result is always <code>0000</code>.</p>
+    <p>Run it yourself: <code>ketzero examples run deutsch-jozsa</code> (add <code>--state</code> to see the final amplitudes, or <code>--json</code> for machine-readable output). The built-in self-check is <code>ketzero examples check</code>.</p>
+
+    <div class="guide-quiz" data-answer="b">
+      <div class="quiz-title">Check your understanding: Constant vs. balanced verdict</div>
+      <p class="quiz-prompt">When running Deutsch-Jozsa on an unknown 3-bit oracle, you measure <code>c2c1c0 = 000</code>. What does that prove?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">The function is balanced</button>
+        <button type="button" class="quiz-option" data-choice="b" data-feedback="Only a constant function gives constructive interference back onto |000&gt; with probability 1.">The function is constant</button>
+        <button type="button" class="quiz-option" data-choice="c">The ancilla q3 collapsed to 0</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">If <code>f</code> is balanced, the positive and negative <code>(−1)^f(x)</code> terms cancel completely on <code>|000&gt;</code>, making outcome <code>000</code> impossible. Observing <code>000</code> therefore rules out every balanced function in one query.</div>
+    </div>
+  </section>
+</main>
+<footer class="guide-footer">
+  <p>Built by <a href="https://github.com/conductor-oss/conductor-software-factory" target="_blank" rel="noopener noreferrer">Conductor Software Factory</a></p>
+</footer>
+<script src="assets/traces.js"></script>
+<script src="assets/player.js"></script>
+<script src="assets/sandbox.js"></script>
+<script src="assets/guide-ui.js"></script>
+</body>
+</html>

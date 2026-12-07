@@ -1,0 +1,15 @@
+# Quantum teleportation
+# Problem: Teleport the state RY(pi/3)|0> from qubit 0 to qubit 2 using a shared Bell pair and two classical bits of corrections.
+# Expected: c2 is always 0 (state arrived; un-preparing it gives |0>); c1 c0 uniform: 0000, 0001, 0010, 0011 each 0.25.
+RY 0 pi/3
+H 1
+CX 1 2
+CX 0 1
+H 0
+MEASURE 0 -> 0
+MEASURE 1 -> 1
+IF 1 == 1 X 2
+IF 0 == 1 Z 2
+# un-prepare the message on qubit 2 and check it is |0>
+RY 2 -pi/3
+MEASURE 2 -> 2

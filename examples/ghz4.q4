@@ -1,0 +1,7 @@
+# GHZ state on four qubits
+# Problem: Entangle all four qubits into (|0000> + |1111>)/sqrt(2), so that every qubit agrees with every other.
+# Expected: 0000 with probability 0.5, 1111 with probability 0.5 (sampled q3q2q1q0).
+H 0
+CX 0 1
+CX 1 2
+CX 2 3

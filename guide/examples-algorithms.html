@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Examples, part 2: Algorithms — KetZero guide</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<nav class="guide-nav" aria-label="Guide chapters">
+  <a class="guide-brand" href="index.html" aria-label="KetZero home"><span class="guide-logo" aria-hidden="true">|0⟩</span><span class="guide-brand-name">KetZero</span></a>
+  <a href="index.html">Home</a>
+  <a href="how-quantum-computers-work.html">How quantum computers work</a>
+  <a href="examples-foundations.html">Examples: foundations</a>
+  <a href="examples-algorithms.html" aria-current="page">Examples: algorithms</a>
+  <a href="writing-programs.html">Writing programs</a>
+  <button type="button" class="guide-theme-btn" data-action="toggle-theme">Theme</button>
+</nav>
+<main data-guide-chapter="algorithms" data-prev-page="examples-foundations.html" data-next-page="writing-programs.html" data-next-label="Writing .q4 Programs &amp; Live Sandbox →">
+  <h1>Examples, part 2: the algorithms</h1>
+  <p class="lead">Six classic quantum algorithms built from the primitives in <a href="examples-foundations.html">part 1</a>. Each step shows the verbatim <code>examples/</code> program, an interactive amplitude player, live experimentation prompts, and comprehension checks. For the underlying theory, see <a href="how-quantum-computers-work.html">how quantum computers work</a>.</p>
+
+  <section id="bernstein-vazirani" data-step-title="Bernstein-Vazirani">
+    <h2>Bernstein-Vazirani</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code>, <code>c0–c2</code> &middot; Gates: <code>X</code>, <code>H</code>, <code>CX</code>, <code>MEASURE</code> &middot; Mode: <code>Deterministic (c3c2c1c0)</code> &middot; Check: <code>1000 shots</code></p>
+    <p><strong>Problem.</strong> Recover the hidden string s=101 with a single oracle query.</p>
+    <h3>The program</h3>
+<pre class="q4"># Bernstein-Vazirani
+# Problem: Recover the hidden bit string s = 101 (s2 s1 s0) of the oracle f(x) = s.x mod 2 with a single query. Inputs q0..q2, ancilla q3.
+# Expected: the measured register is the secret: 0101 with probability 1.
+X 3
+H 0
+H 1
+H 2
+H 3
+# oracle for s = 101: CX from each input bit where s is 1
+CX 0 3
+CX 2 3
+H 0
+H 1
+H 2
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1
+MEASURE 2 -&gt; 2
+</pre>
+    <h3>How it works</h3>
+    <p>A hidden function <code>f(x) = s·x mod 2</code> returns the parity of the input bits selected by a secret string <code>s</code>. Classically you need one query per bit of <code>s</code>; here a single query reveals all of it. Here <code>s = 101</code>, so inputs live on q0..q2 and q3 is the ancilla.</p>
+    <ol>
+      <li><strong>Lines <code>X 3</code>, <code>H 3</code></strong> put the ancilla in |−&gt;. Flipping an ancilla in |−&gt; just multiplies the whole state by −1, which is the trick behind <em>phase kickback</em>.</li>
+      <li><strong><code>H 0</code>, <code>H 1</code>, <code>H 2</code></strong> create an equal superposition of every input x.</li>
+      <li><strong>The oracle</strong> is <code>CX 0 3</code> and <code>CX 2 3</code>: one CX from each input bit where <code>s</code> is 1 (bits 0 and 2). The ancilla is flipped exactly when <code>s·x</code> is odd, so each x acquires the phase (−1)<sup>s·x</sup>.</li>
+      <li><strong>The final <code>H</code> layer</strong> on q0..q2 interferes those phases so that every amplitude cancels except the one on |s&gt;.</li>
+      <li><strong>The measurements</strong> read q0, q1, q2 into c0, c1, c2: the classical register is the secret.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="bernstein-vazirani"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Click line <code>CX 2 3</code> in the source pane and inspect the phase colors of the 16 bars: half of them hold phase <code>180°</code>. Then jump to <code>H 2</code> (just before measurement) to watch all 16 bars collapse via interference onto <code>|0101&gt;</code> and <code>|1101&gt;</code> (ancilla <code>q3</code> stays in <code>|−&gt;</code>!). Click <strong>Edit &amp; experiment live</strong> and add <code>CX 1 3</code> to encode <code>s = 111</code>, confirming the output switches to <code>0111</code>.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>The register reads <code>0101</code> (c3c2c1c0), that is s = 101 with c3 = 0, with probability 1. The ancilla is never measured, so c3 stays 0.</p>
+    <p>Run it yourself: <code>ketzero examples run bernstein-vazirani</code> (add <code>--state</code> to see the final amplitudes).</p>
+
+    <div class="guide-quiz" data-answer="b">
+      <div class="quiz-title">Check your understanding: Changing the hidden secret</div>
+      <p class="quiz-prompt">Suppose you modify the oracle block in <code>bernstein-vazirani</code> to contain only <code>CX 1 3</code> and <code>CX 2 3</code>. What bitstring <code>c3c2c1c0</code> will be measured?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">0011</button>
+        <button type="button" class="quiz-option" data-choice="b" data-feedback="CX from q1 and q2 encodes s2=1, s1=1, s0=0, which reads c3c2c1c0 = 0110.">0110</button>
+        <button type="button" class="quiz-option" data-choice="c">1100</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">Each <code>CX q 3</code> marks bit <code>q</code> of the secret string <code>s = s2 s1 s0</code>. With <code>q2 = 1</code>, <code>q1 = 1</code>, <code>q0 = 0</code> (and unmeasured <code>c3 = 0</code>), the classical register reads <code>0110</code>.</div>
+    </div>
+  </section>
+
+  <section id="grover2" data-step-title="Grover search (2 qubits)">
+    <h2>Grover search, 2 qubits</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q1</code>, <code>c0–c1</code> &middot; Gates: <code>H</code>, <code>X</code>, <code>CZ</code>, <code>MEASURE</code> &middot; Mode: <code>Deterministic (c3c2c1c0)</code> &middot; Check: <code>1000 shots</code></p>
+    <p><strong>Problem.</strong> Find the marked item |10&gt; among 4 with one Grover iteration.</p>
+    <h3>The program</h3>
+<pre class="q4"># Grover search on 2 qubits
+# Problem: Find the marked item |q1 q0&gt; = 10 among 4 with one Grover iteration (exact for N=4).
+# Expected: 0010 with probability 1.
+H 0
+H 1
+# oracle marking 10
+X 0
+CZ 0 1
+X 0
+# diffusion
+H 0
+H 1
+X 0
+X 1
+CZ 0 1
+X 0
+X 1
+H 0
+H 1
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1
+</pre>
+    <h3>How it works</h3>
+    <p>Grover's algorithm finds a marked item among N by amplifying its amplitude. For N = 4 a single iteration is exact. The marked item is <code>|q1 q0&gt; = 10</code>.</p>
+    <ol>
+      <li><strong><code>H 0</code>, <code>H 1</code></strong> give four equal amplitudes of ½ on |00&gt;, |01&gt;, |10&gt;, |11&gt;.</li>
+      <li><strong>The oracle</strong> (<code>X 0</code>, <code>CZ 0 1</code>, <code>X 0</code>) flips the sign of the marked state only. <code>CZ</code> negates |11&gt;; the surrounding <code>X 0</code> gates turn the state |10&gt; into |11&gt; and back, so |10&gt; is the one that gets negated.</li>
+      <li><strong>The diffusion</strong> (<code>H</code>, <code>X</code>, <code>CZ</code>, <code>X</code>, <code>H</code> on both qubits) reflects every amplitude about the average. The marked amplitude, now below average, jumps to 1; the others drop to 0.</li>
+      <li><strong><code>MEASURE 0 -&gt; 0</code>, <code>MEASURE 1 -&gt; 1</code></strong> read the answer.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="grover2"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub to the second <code>X 0</code> at the end of the oracle and tap <code>|0010&gt;</code>: all four bars stand at <code>25%</code> height, yet <code>|0010&gt;</code> has shifted to phase <code>180°</code> (negated while temporarily sitting at <code>|0011&gt;</code> during <code>CZ 0 1</code>). Then watch the diffusion block flip phases and concentrate <code>100%</code> of probability onto <code>|0010&gt;</code>. Click <strong>Edit &amp; experiment live</strong> and swap the oracle's <code>X 0</code> gates for <code>X 1</code> to search for <code>|0001&gt;</code> instead.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>Outcome <code>0010</code> with probability 1, so the search succeeds on every shot.</p>
+    <p>Run it yourself: <code>ketzero examples run grover2</code> (add <code>--state</code> to see the final amplitudes).</p>
+
+    <div class="guide-quiz" data-answer="c">
+      <div class="quiz-title">Check your understanding: Oracle sign flip</div>
+      <p class="quiz-prompt">In <code>grover2</code>, why does the oracle wrap <code>CZ 0 1</code> with <code>X 0</code> before and after?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">To measure qubit 0 before applying CZ</button>
+        <button type="button" class="quiz-option" data-choice="b">To put qubit 0 into superposition</button>
+        <button type="button" class="quiz-option" data-choice="c" data-feedback="CZ negates |11&gt;; flanking it with X 0 maps |10&gt; to |11&gt; and back so only |10&gt; gets the minus sign.">To make CZ negate |q1q0 = 10&gt; instead of |11&gt;</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden"><code>CZ 0 1</code> applies a <code>−1</code> phase solely to <code>|11&gt;</code>. Conjugating qubit 0 with <code>X 0</code> swaps <code>0 ↔ 1</code> on that qubit so <code>|10&gt;</code> temporarily becomes <code>|11&gt;</code>, picks up the <code>−1</code> sign, and returns to <code>|10&gt;</code>.</div>
+    </div>
+  </section>
+
+  <section id="grover3" data-step-title="Grover search (3 qubits)">
+    <h2>Grover search, 3 qubits</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q2</code>, <code>c0–c3</code> &middot; Gates: <code>H</code>, <code>X</code>, <code>CCZ</code>, <code>MEASURE ALL</code> &middot; Mode: <code>Dynamic per-shot (c3c2c1c0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Find the marked item |101&gt; among 8 with two Grover iterations.</p>
+    <h3>The program</h3>
+<pre class="q4"># Grover search on 3 qubits
+# Problem: Find the marked item |q2 q1 q0&gt; = 101 among 8 with two Grover iterations.
+# Expected: 0101 with probability 121/128 = 0.9453125; each of the other seven keys 0000..0111 with probability 1/128 = 0.0078125.
+H 0
+H 1
+H 2
+# iteration 1: oracle
+X 1
+CCZ 0 1 2
+X 1
+# iteration 1: diffusion
+H 0
+H 1
+H 2
+X 0
+X 1
+X 2
+CCZ 0 1 2
+X 0
+X 1
+X 2
+H 0
+H 1
+H 2
+# iteration 2: oracle
+X 1
+CCZ 0 1 2
+X 1
+# iteration 2: diffusion
+H 0
+H 1
+H 2
+X 0
+X 1
+X 2
+CCZ 0 1 2
+X 0
+X 1
+X 2
+H 0
+H 1
+H 2
+MEASURE ALL
+</pre>
+    <h3>How it works</h3>
+    <p>With N = 8 items one iteration rotates the state only part way towards the answer; two iterations get very close. The marked item is <code>|q2 q1 q0&gt; = 101</code>.</p>
+    <ol>
+      <li><strong><code>H 0</code>, <code>H 1</code>, <code>H 2</code></strong> make a uniform superposition with amplitude 1/√8 on each item.</li>
+      <li><strong>The oracle</strong> (<code>X 1</code>, <code>CCZ 0 1 2</code>, <code>X 1</code>) negates only |101&gt;: the <code>X 1</code> gates turn 101 into 111, which is the single state <code>CCZ</code> negates.</li>
+      <li><strong>The diffusion</strong> (<code>H</code> layer, <code>X</code> layer, <code>CCZ</code>, <code>X</code> layer, <code>H</code> layer) reflects all amplitudes about their mean, boosting the marked one.</li>
+      <li>The oracle and diffusion blocks appear twice in the program (the comments say <em>iteration 1</em> and <em>iteration 2</em>). After the second pass, <code>MEASURE ALL</code> reads every qubit into the matching classical bit.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="grover3"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Use the timeline scrubber to compare the end of iteration 1 (around step 19) with the end of iteration 2 (just before <code>MEASURE ALL</code>): tap <code>|0101&gt;</code> in the bar chart and watch its probability climb from <code>78.1%</code> after one pass to <code>94.5%</code> after two! Click <strong>Edit &amp; experiment live</strong> and try adding a third oracle+diffusion round — notice how Grover over-rotates past the target and drops the success rate.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>The marked key <code>0101</code> has probability 121/128 = 0.9453125. Each of the seven other keys <code>0000</code>..<code>0111</code> has probability 1/128 = 0.0078125. The check uses 4000 shots with a tolerance of 0.04.</p>
+    <p>Run it yourself: <code>ketzero examples run grover3</code> (add <code>--state</code> to see the final amplitudes).</p>
+  </section>
+
+  <section id="qft4" data-step-title="QFT addition">
+    <h2>QFT addition</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code>, <code>c0–c3</code> &middot; Gates: <code>X</code>, <code>H</code>, <code>CP</code>, <code>SWAP</code>, <code>P</code>, <code>MEASURE ALL</code> &middot; Mode: <code>Deterministic (c3c2c1c0)</code> &middot; Check: <code>1000 shots</code></p>
+    <p><strong>Problem.</strong> Add 3 to 5 in Fourier space using the 4-qubit quantum Fourier transform (Draper adder).</p>
+    <h3>The program</h3>
+<pre class="q4"># QFT adder on 4 qubits
+# Problem: Add 3 to 5 in Fourier space: prepare k=5, QFT, add a=3 with phase gates (P on q_j = pi*a*2^j/8), inverse QFT, measure.
+# Expected: 5+3=8, so 1000 with probability 1. (With the add block removed it is the identity round trip and gives 0101.)
+X 0
+X 2
+# QFT
+H 3
+CP 2 3 pi/2
+CP 1 3 pi/4
+CP 0 3 pi/8
+H 2
+CP 1 2 pi/2
+CP 0 2 pi/4
+H 1
+CP 0 1 pi/2
+H 0
+SWAP 0 3
+SWAP 1 2
+# add a = 3
+P 0 3*pi/8
+P 1 3*pi/4
+P 2 3*pi/2
+P 3 3*pi
+# inverse QFT
+SWAP 1 2
+SWAP 0 3
+H 0
+CP 0 1 -pi/2
+H 1
+CP 0 2 -pi/4
+CP 1 2 -pi/2
+H 2
+CP 0 3 -pi/8
+CP 1 3 -pi/4
+CP 2 3 -pi/2
+H 3
+MEASURE ALL
+</pre>
+    <h3>How it works</h3>
+    <p>The Draper adder adds numbers by rotating phases instead of carrying bits. Here it computes 5 + 3 = 8 on four qubits (mod 16).</p>
+    <ol>
+      <li><strong><code>X 0</code>, <code>X 2</code></strong> load the number 5 (binary 0101).</li>
+      <li><strong>The QFT block</strong> (<code>H</code> plus controlled-phase <code>CP</code> gates with angles π/2, π/4, π/8, then the two <code>SWAP</code>s) turns the number into a state where the value is stored in relative phases.</li>
+      <li><strong>The add block</strong> applies <code>P</code> to qubit j with angle π·a·2<sup>j</sup>/8 for a = 3, i.e. <code>3*pi/8</code>, <code>3*pi/4</code>, <code>3*pi/2</code>, <code>3*pi</code>. Adding 3 is just these phase shifts.</li>
+      <li><strong>The inverse QFT</strong> runs the same circuit backwards, with the angles negated (<code>-pi/2</code> and so on), and converts the phases back into the binary result.</li>
+      <li><code>MEASURE ALL</code> reads it out.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="qft4"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub to the end of the QFT block (<code>SWAP 1 2</code>): all 16 bars share the same <code>6.3%</code> height, yet every bar has a distinct rainbow phase angle! Step through the four <code>P</code> gates in the add block and watch the rainbow rotate without changing a single bar height, then watch the inverse QFT focus all probability onto <code>|1000&gt;</code>. Click <strong>Edit &amp; experiment live</strong> and delete the four <code>P</code> lines to verify the QFT + inverse QFT round-trip returns <code>0101</code>.</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>5 + 3 = 8, so the outcome is <code>1000</code> with probability 1. With the add block removed, the transform and its inverse cancel and the program gives <code>0101</code> instead.</p>
+    <p>Run it yourself: <code>ketzero examples run qft4</code> (add <code>--state</code> to see the final amplitudes).</p>
+
+    <div class="guide-quiz" data-answer="a">
+      <div class="quiz-title">Check your understanding: Fourier addition</div>
+      <p class="quiz-prompt">During the <code># add a = 3</code> block of <code>qft4</code> (the four <code>P</code> phase gates), what happens to the 16 basis-state probabilities?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a" data-feedback="Phase gates P only multiply |1&gt; by e^{iθ}, leaving every basis probability unchanged until the inverse QFT interferes them.">They stay equal at 1/16 while only the phases rotate</button>
+        <button type="button" class="quiz-option" data-choice="b">They immediately collapse onto |1000&gt;</button>
+        <button type="button" class="quiz-option" data-choice="c">They alternate between 0 and 1/8</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">In Fourier space, addition is pure phase rotation: <code>P</code> changes only the phase angle of each basis state, leaving all probabilities uniform at <code>1/16</code> until the inverse QFT converts those phases back into the bitstring <code>1000</code>.</div>
+    </div>
+  </section>
+
+  <section id="phase-estimation" data-step-title="Phase estimation">
+    <h2>Quantum phase estimation</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code>, <code>c0–c2</code> &middot; Gates: <code>X</code>, <code>H</code>, <code>CP</code>, <code>SWAP</code>, <code>MEASURE</code> &middot; Mode: <code>Deterministic (c3c2c1c0)</code> &middot; Check: <code>1000 shots</code></p>
+    <p><strong>Problem.</strong> Estimate the eigenphase 1/8 of the T gate with 3 counting qubits.</p>
+    <h3>The program</h3>
+<pre class="q4"># Quantum phase estimation of the T gate
+# Problem: Estimate the eigenphase phi of U = T on its eigenstate |1&gt; (q3) using 3 counting qubits q0..q2; T|1&gt; = e^(2 pi i / 8)|1&gt;, so phi = 1/8.
+# Expected: counting register m = 8*phi = 1, so 0001 with probability 1 (phi = m/8).
+X 3
+H 0
+H 1
+H 2
+CP 0 3 pi/4
+CP 1 3 pi/2
+CP 2 3 pi
+# inverse QFT on 3 counting qubits
+SWAP 0 2
+H 0
+CP 0 1 -pi/2
+H 1
+CP 0 2 -pi/4
+CP 1 2 -pi/2
+H 2
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1
+MEASURE 2 -&gt; 2
+</pre>
+    <h3>How it works</h3>
+    <p>Phase estimation reads out the phase φ of an eigenvalue e<sup>2πiφ</sup> of a gate. The gate is T and its eigenstate is |1&gt;, with T|1&gt; = e<sup>2πi/8</sup>|1&gt;, so φ = 1/8. Qubits q0..q2 count; q3 holds the eigenstate.</p>
+    <ol>
+      <li><strong><code>X 3</code></strong> prepares the eigenstate |1&gt;.</li>
+      <li><strong><code>H 0</code>, <code>H 1</code>, <code>H 2</code></strong> put the counting qubits in superposition.</li>
+      <li><strong>The controlled powers of T</strong> are <code>CP 0 3 pi/4</code> (T), <code>CP 1 3 pi/2</code> (T²) and <code>CP 2 3 pi</code> (T⁴). By phase kickback, each counting qubit j receives the phase 2π·φ·2<sup>j</sup>; the counting register now holds φ in Fourier form.</li>
+      <li><strong>The inverse QFT</strong> on q0..q2 (<code>SWAP 0 2</code>, <code>H</code> and negative-angle <code>CP</code> gates) converts that into the binary number m = 8φ.</li>
+      <li><strong>The measurements</strong> read q0..q2 into c0..c2.</li>
+    </ol>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="phase-estimation"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Click line <code>CP 2 3 pi</code> and tap bars <code>|1000&gt;</code> through <code>|1111&gt;</code> in the inspector: notice how <code>q3 = 1</code> holds the eigenstate while the phases on <code>q0..q2</code> climb in steps of <code>45°</code> (<code>π/4</code>). Then click <strong>Edit &amp; experiment live</strong> and double the three controlled-phase angles to <code>pi/2</code>, <code>pi</code>, <code>2*pi</code> (estimating the <code>S</code> gate, <code>φ = 1/4</code>): watch the output shift to <code>0010</code> (<code>m = 2 = 8/4</code>).</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>m = 8·φ = 1, so the register reads <code>0001</code> with probability 1 (φ = m/8).</p>
+    <p>Run it yourself: <code>ketzero examples run phase-estimation</code> (add <code>--state</code> to see the final amplitudes).</p>
+
+    <div class="guide-quiz" data-answer="b">
+      <div class="quiz-title">Check your understanding: Decoding the phase register</div>
+      <p class="quiz-prompt">Using 3 counting qubits (<code>2³ = 8</code>), you replace <code>T</code> with <code>Z</code> (whose eigenphase on <code>|1&gt;</code> is <code>φ = 1/2</code>). What integer <code>m = 8φ</code> appears in the counting register?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">m = 2 (binary 010)</button>
+        <button type="button" class="quiz-option" data-choice="b" data-feedback="8 × (1/2) = 4, which is binary 100 on c2c1c0 (0100 with c3=0).">m = 4 (binary 100)</button>
+        <button type="button" class="quiz-option" data-choice="c">m = 1 (binary 001)</button>
+      </div>
+      <div class="quiz-feedback" aria-live="polite"></div>
+      <div class="quiz-explanation quiz-hidden">With 3 counting qubits, the measured integer satisfies <code>m = 2³ · φ = 8 · (1/2) = 4</code>, or <code>c3c2c1c0 = 0100</code>.</div>
+    </div>
+  </section>
+
+  <section id="full-adder" data-step-title="Reversible full adder">
+    <h2>Reversible full adder</h2>
+    <p class="meta"><strong>Circuit profile:</strong> <code>q0–q3</code> &middot; Gates: <code>H</code>, <code>CX</code>, <code>CCX</code> &middot; Mode: <code>Static sampling (q3q2q1q0)</code> &middot; Check: <code>4000 shots</code></p>
+    <p><strong>Problem.</strong> Compute the sum and carry of all eight (a,b,cin) inputs in superposition.</p>
+    <h3>The program</h3>
+<pre class="q4"># Quantum full adder
+# Problem: Add three bits a (q0), b (q1), carry-in (q2) into sum (q2) and carry-out (q3) for all 8 inputs at once.
+# Expected: key = cout sum b a, each 1/8: 0000, 0101, 0110, 1011, 0100, 1001, 1010, 1111 (sampled q3q2q1q0).
+H 0
+H 1
+H 2
+CCX 0 1 3
+CX 0 1
+CCX 1 2 3
+CX 1 2
+CX 0 1
+</pre>
+    <h3>How it works</h3>
+    <p>A full adder adds three bits: a (q0), b (q1) and carry-in (q2). It writes the sum into q2 and the carry-out into q3. Every operation is reversible, built from <code>CX</code> and <code>CCX</code> (Toffoli).</p>
+    <ol>
+      <li><strong><code>H 0</code>, <code>H 1</code>, <code>H 2</code></strong> put the inputs in superposition, so all eight combinations are processed at once.</li>
+      <li><strong><code>CCX 0 1 3</code></strong> sets carry-out to a AND b.</li>
+      <li><strong><code>CX 0 1</code></strong> turns q1 into a XOR b.</li>
+      <li><strong><code>CCX 1 2 3</code></strong> XORs (a XOR b) AND cin into carry-out, completing the carry.</li>
+      <li><strong><code>CX 1 2</code></strong> turns q2 into a XOR b XOR cin, the sum.</li>
+      <li><strong><code>CX 0 1</code></strong> undoes step 3, restoring b in q1.</li>
+    </ol>
+    <p>The program has no measurements, so the final state is sampled. Each key is read <code>q3q2q1q0</code> = cout, sum, b, a.</p>
+    <h3>Watch it run</h3>
+    <div class="qsim-player" data-program="full-adder"></div>
+    <div class="callout tip">
+      <p class="callout-title">What to watch &amp; experiment with</p>
+      <p>Scrub to the final frame and tap each of the 8 tall bars (<code>12.5%</code> each) in the inspector: read the ket <code>|q3 q2 q1 q0&gt;</code> as <code>|cout sum b a&gt;</code> — for instance <code>|1011&gt;</code> means <code>a=1, b=1, cin=0 &rarr; sum=0, cout=1</code> (<code>1 + 1 + 0 = 2</code>). Click <strong>Edit &amp; experiment live</strong> and replace <code>H 0 / H 1 / H 2</code> with <code>X 0 / X 1 / X 2</code> to evaluate the single deterministic input <code>1 + 1 + 1 = 3</code> (<code>|1111&gt;</code>).</p>
+    </div>
+    <h3>Expected result</h3>
+    <p>Eight keys each with probability 1/8: <code>0000</code>, <code>0101</code>, <code>0110</code>, <code>1011</code>, <code>0100</code>, <code>1001</code>, <code>1010</code>, <code>1111</code>.</p>
+    <p>Run it yourself: <code>ketzero examples run full-adder</code> (add <code>--state</code> to see the final amplitudes).</p>
+  </section>
+</main>
+<footer class="guide-footer">
+  <p>Built by <a href="https://github.com/conductor-oss/conductor-software-factory" target="_blank" rel="noopener noreferrer">Conductor Software Factory</a></p>
+</footer>
+<script src="assets/traces.js"></script>
+<script src="assets/player.js"></script>
+<script src="assets/sandbox.js"></script>
+<script src="assets/guide-ui.js"></script>
+</body>
+</html>

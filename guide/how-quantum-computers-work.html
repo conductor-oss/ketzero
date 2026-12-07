@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How quantum computers work - KetZero guide</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<nav class="guide-nav" aria-label="Guide chapters">
+  <a class="guide-brand" href="index.html" aria-label="KetZero home"><span class="guide-logo" aria-hidden="true">|0⟩</span><span class="guide-brand-name">KetZero</span></a>
+  <a href="index.html">Home</a>
+  <a href="how-quantum-computers-work.html" aria-current="page">How quantum computers work</a>
+  <a href="examples-foundations.html">Examples: foundations</a>
+  <a href="examples-algorithms.html">Examples: algorithms</a>
+  <a href="writing-programs.html">Writing programs</a>
+  <button type="button" class="guide-theme-btn" data-action="toggle-theme">Theme</button>
+</nav>
+<main data-guide-chapter="concepts" data-prev-page="index.html" data-next-page="examples-foundations.html" data-next-label="Foundations Lab: 6 Essential Circuits &rarr;">
+  <h1>How quantum computers work</h1>
+  <p class="lead">A 10-step interactive walkthrough powered by real state-vector traces from KetZero, a 4-qubit and 4-classical-bit quantum computer simulator written in Rust.</p>
+
+  <section id="intro" data-step-title="Big Picture">
+    <h2>1. The big picture: what makes quantum computing different</h2>
+    <p>Every animation and interactive widget in this chapter is driven by the exact math inside KetZero: a machine with <strong>4 qubits</strong> (<code>q0</code> to <code>q3</code>) and <strong>4 classical bits</strong> (<code>c0</code> to <code>c3</code>). You do not need physics or linear algebra to follow along—only curiosity and the patience to step through tiny circuits one line at a time.</p>
+    <p>Most people hear that a quantum computer works by "trying all answers at once." That metaphor hides the real mechanism. A quantum computer does not simply evaluate every branch in parallel and pick the winner; when you measure a qubit, you still get just one classical outcome. Instead, quantum algorithms work by arranging <em>amplitudes</em> so that wrong answers cancel each other out (destructive <em>interference</em>) while right answers reinforce each other (constructive interference).</p>
+    <div class="callout tip">
+      <div class="callout-title">How to interact with every player in this guide</div>
+      <ul>
+        <li><strong>Step &amp; Scrub:</strong> press <strong>Step</strong> or <strong>Back</strong>, click any dot on the timeline scrubber bar, or click directly on a highlighted instruction line in the code panel to jump straight to that instruction.</li>
+        <li><strong>Inspect Amplitudes:</strong> tap any of the 16 vertical bars to lock the inspector readout below the chart onto that basis state and view its exact complex amplitude, probability, and phase angle.</li>
+        <li><strong>Keyboard Shortcuts:</strong> click inside a player and use <code>&larr;</code>, <code>&rarr;</code>, <code>Space</code> (Play/Pause), and <code>Home</code> (Reset).</li>
+        <li><strong>Experiment Live:</strong> press <strong>Edit &amp; experiment live</strong> beneath any player (or <strong>Try live</strong> above any code block) to modify the <code>.q4</code> circuit right on the page.</li>
+      </ul>
+    </div>
+    <p>Use <strong>Next &rarr;</strong> below (or pick any step from the contents sidebar—tap <strong>Steps</strong> on mobile) to walk through all ten concepts, or switch to <strong>All steps</strong> mode at any time to read everything on one scroll.</p>
+  </section>
+
+  <section id="bit-to-qubit" data-step-title="Bits to Qubits">
+    <h2>2. From classical bits to qubits and superposition</h2>
+    <p>A classical computer stores information in bits. A bit is always either <code>0</code> or <code>1</code>, and four classical bits are in exactly one of 16 patterns, such as <code>0110</code>. A <strong>qubit</strong> is the quantum counterpart. When you measure a qubit, it also gives you a definite <code>0</code> or <code>1</code>. Before you measure, however, it can be in a <em>superposition</em>: a structured blend of both possibilities governed by numerical weights.</p>
+    <p>The Hadamard gate <code>H</code> is the standard way to create a superposition from a definite state. Starting from <code>|0000&gt;</code>, applying <code>H 0</code> turns qubit 0 into an equal blend of <code>0</code> and <code>1</code>. Both outcomes receive amplitude <code>1/&radic;2 &approx; 0.707107</code>, and squaring that size gives a probability of one half (<code>50.0%</code>) each.</p>
+    <pre class="q4"># H puts qubit 0 into an equal superposition of 0 and 1
+H 0</pre>
+    <div class="qsim-player" data-program="superposition"></div>
+    <div class="callout">
+      <div class="callout-title">Try this in the player</div>
+      <p>Click line <code>2: H 0</code> in the code panel (or press <strong>Step</strong>). Watch the single full-height bar at <code>|0000&gt;</code> drop to <code>50.0%</code> while a second <code>50.0%</code> bar rises at <code>|0001&gt;</code>. Tap the <code>|0001&gt;</code> bar to inspect its amplitude in the readout bar below. Both bars share the exact same colour, meaning they have the same phase (<code>0&deg;</code>).</p>
+    </div>
+    <p>Notice what a superposition is <em>not</em>: it is not the machine secretly flipping a coin early and hiding the result until you look. As you will see in the interference step, the two branches carry real mathematical signs and phases that can later combine or cancel completely.</p>
+  </section>
+
+  <section id="amplitudes" data-step-title="Amplitudes &amp; Phase">
+    <h2>3. The state vector: 16 complex amplitudes</h2>
+    <p>Because KetZero has 4 qubits, measuring all four produces one of <code>2<sup>4</sup> = 16</code> bit patterns, called <strong>basis states</strong>. Following standard quantum notation, we write a basis state inside a ket, like <code>|0011&gt;</code>. At the start of every program, the machine sits in <code>|0000&gt;</code>: basis state index 0 has amplitude <code>1</code> and all other fifteen states have amplitude <code>0</code>.</p>
+    <p>Rather than storing four separate numbers (one per qubit), the simulator tracks <strong>16 complex amplitudes</strong>—one complex number <code>a + bi</code> for each of the 16 basis states. Every complex amplitude has two parts:</p>
+    <ul>
+      <li><strong>Magnitude (size):</strong> the <em>probability</em> of observing a basis state when you measure is the squared magnitude of its amplitude (<code>|a + bi|<sup>2</sup> = a<sup>2</sup> + b<sup>2</sup></code>). Across all 16 basis states, the probabilities always sum to <code>1</code>.</li>
+      <li><strong>Phase (angle):</strong> the direction of the complex number in the complex plane, from <code>0&deg;</code> to <code>360&deg;</code> (for example, <code>+1</code> is <code>0&deg;</code>, <code>+i</code> is <code>90&deg;</code>, <code>-1</code> is <code>180&deg;</code>, and <code>-i</code> is <code>270&deg;</code>).</li>
+    </ul>
+    <p>In every player chart, <strong>bar height</strong> shows probability and <strong>bar colour</strong> shows phase. Two bars with the same height and different colours have the same measurement probability right now, yet carry opposite signs or rotated phases that dramatically alter what later gates produce.</p>
+    <pre class="q4"># Compare probabilities vs phases: Z changes phase on |1>, S rotates it by 90 deg
+H 0
+S 0</pre>
+    <div class="callout tip">
+      <div class="callout-title">How to read the inspector</div>
+      <p>Use <strong>Try live</strong> above that snippet, then step to <code>S 0</code> and click the <code>|0001&gt;</code> bar. You will see <code>amp: +0.000000+0.707107i</code>, <code>p=50.0%</code>, and <code>phase: 90&deg;</code>—a pure phase rotation with zero change in height.</p>
+    </div>
+
+    <div class="guide-quiz" data-answer="b">
+      <div class="quiz-title">Check your understanding</div>
+      <p class="quiz-prompt">Suppose basis state <code>|0001&gt;</code> has amplitude <code>-0.5 + 0.5i</code>. What is its probability upon measurement, and why does its sign/phase still matter?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">Probability is -0.5, and phase is discarded after each gate.</button>
+        <button type="button" class="quiz-option" data-choice="b" data-feedback="|-0.5 + 0.5i|^2 = 0.25 + 0.25 = 0.50 (50%), while the phase governs how future gates interfere.">Probability is 0.50 (50%), and the phase controls how later gates add or cancel amplitudes.</button>
+        <button type="button" class="quiz-option" data-choice="c">Probability is 1.0, because complex numbers always double in magnitude.</button>
+      </div>
+      <div class="quiz-feedback"></div>
+      <div class="quiz-explanation quiz-hidden">Probabilities are always non-negative real numbers given by <code>re<sup>2</sup> + im<sup>2</sup></code>: here <code>(-0.5)<sup>2</sup> + 0.5<sup>2</sup> = 0.50</code>. Even though measurement cannot directly see phase, subsequent gates combine amplitudes linearly, so phase determines constructive vs destructive interference.</div>
+    </div>
+  </section>
+
+  <section id="registers" data-step-title="Registers &amp; IF">
+    <h2>4. Bit order, classical bits, and <code>IF</code></h2>
+    <p>KetZero prints qubit bitstrings in <strong>big-endian</strong> order <code>q3q2q1q0</code>: qubit 3 is on the left (most significant bit) and qubit 0 is on the right (least significant bit). That is why <code>H 0</code> lights up <code>|0000&gt;</code> and <code>|0001&gt;</code>, while <code>X 3</code> flips the leftmost digit to produce <code>|1000&gt;</code> (basis index 8).</p>
+    <p>Alongside the 4 qubits sit 4 classical bits <code>c0</code>, <code>c1</code>, <code>c2</code>, and <code>c3</code>, all starting at <code>0</code> and displayed in the same big-endian order as <code>c3c2c1c0</code>. Two instructions connect the quantum and classical worlds:</p>
+    <ul>
+      <li><code>MEASURE q -&gt; c</code> measures qubit <code>q</code> (collapsing it to <code>0</code> or <code>1</code>) and writes the result into classical bit <code>c</code>. <code>MEASURE ALL</code> measures every qubit <code>i</code> into bit <code>i</code>.</li>
+      <li><code>IF c == v GATE ...</code> checks classical bit <code>c</code> against <code>v</code> (<code>0</code> or <code>1</code>) and applies the gate only when they match.</li>
+    </ul>
+    <pre class="q4"># Classical feedback: measure q0 into c0, then conditionally flip q1
+H 0
+MEASURE 0 -&gt; 0
+IF 0 == 1 X 1</pre>
+    <p>In the player, any <code>IF</code> whose classical bit does not match displays <code>skipped: condition false</code> in the caption and leaves the amplitudes untouched (with a dashed wire line). Classical feedback like this is how <a href="examples-foundations.html#teleport">quantum teleportation</a> repairs the receiver's qubit after measurement. See <a href="writing-programs.html#conditionals">Conditionals</a> for the full syntax rules.</p>
+  </section>
+
+  <section id="gates" data-step-title="Quantum Gates">
+    <h2>5. Reversible quantum gates &amp; hands-on gate pad</h2>
+    <p>A quantum <strong>gate</strong> transforms the 16-amplitude state vector cleanly and reversibly. Mathematically, every gate is a <em>unitary</em> operation: it preserves the total probability of <code>1</code> and always has an inverse gate that undoes it. Measurement is the only irreversible step in a circuit.</p>
+    <p>KetZero provides 25 gates (documented in full in the <a href="writing-programs.html#gates">gate table</a>). The essential families are:</p>
+    <ul>
+      <li><strong>Single-qubit flips &amp; superpositions:</strong> <code>X</code> (bit flip / quantum NOT), <code>Y</code>, <code>Z</code> (phase flip: multiplies <code>|1&gt;</code> by <code>-1</code>), and <code>H</code> (Hadamard, its own inverse).</li>
+      <li><strong>Fixed &amp; continuous phase gates:</strong> <code>S</code> (90&deg; phase), <code>SDG</code>, <code>T</code> (45&deg; phase), <code>TDG</code>, and <code>P angle</code> (rotates <code>|1&gt;</code> by <code>e<sup>i&middot;angle</sup></code>).</li>
+      <li><strong>Axis rotations:</strong> <code>RX</code>, <code>RY</code>, and <code>RZ</code> rotate a qubit by radians (for example, <code>RX 0 pi/2</code>), and <code>U</code> applies a general 3-angle single-qubit rotation.</li>
+      <li><strong>Multi-qubit controlled gates:</strong> <code>CX</code>, <code>CY</code>, <code>CZ</code>, <code>CH</code>, <code>CP</code>, <code>CRZ</code>, <code>CCX</code> (Toffoli), <code>CSWAP</code>, and <code>CCZ</code>. Controls always come first and the target comes last; <code>SWAP</code> and <code>CSWAP</code> exchange the last two qubits.</li>
+    </ul>
+    <pre class="q4"># Combine single-qubit, controlled, and parameterised gates
+X 2
+H 0
+CX 0 1
+RZ 3 pi/4</pre>
+    <h3>Hands-on 4-qubit gate explorer</h3>
+    <p>Use the interactive gate pad below to experiment directly. Select a Target qubit (and Control qubit for <code>CX</code> / <code>CZ</code> / <code>SWAP</code>), tap gates, and watch the live state vector and classical register update after every tap:</p>
+    <div class="callout tip">
+      <div class="callout-title">Micro-challenge: watch phase vs bit flip</div>
+      <p>Tap <strong>Clear</strong>, keep Target on <code>q0</code>, then tap <strong>H</strong> &rarr; <strong>Z</strong> &rarr; <strong>H</strong>. Notice how <strong>Z</strong> leaves the bar heights at 50%/50% while changing the colour of <code>|0001&gt;</code>, and the second <strong>H</strong> turns that phase change into 100% <code>|0001&gt;</code>. Tap <strong>Undo</strong> to step backward.</p>
+    </div>
+    <div class="qsim-explorer"></div>
+  </section>
+
+  <section id="interference" data-step-title="Interference">
+    <h2>6. Interference: why amplitudes cancel</h2>
+    <p>When two computational paths lead to the same basis state, their amplitudes <em>add</em>. Because amplitudes can be positive, negative, or complex, two paths of equal size and opposite sign cancel out to zero—just like two water waves meeting crest-to-trough.</p>
+    <p>Apply <code>H</code> twice to qubit 0 starting from <code>|0000&gt;</code>:</p>
+    <ol>
+      <li>The first <code>H 0</code> sends <code>|0000&gt;</code> to <code>(+0.7071)|0000&gt; + (+0.7071)|0001&gt;</code>.</li>
+      <li>The second <code>H 0</code> splits each branch again:
+        <ul>
+          <li>Contributions to <code>|0000&gt;</code> are <code>+0.5</code> (from <code>|0000&gt;</code>) and <code>+0.5</code> (from <code>|0001&gt;</code>), which <strong>constructively interfere</strong> to <code>+1.0</code>.</li>
+          <li>Contributions to <code>|0001&gt;</code> are <code>+0.5</code> (from <code>|0000&gt;</code>) and <code>-0.5</code> (from <code>|0001&gt;</code>), which <strong>destructively interfere</strong> to <code>0</code>.</li>
+        </ul>
+      </li>
+    </ol>
+    <pre class="q4"># H twice: the two paths to |0001> cancel completely
+H 0
+H 0</pre>
+    <div class="qsim-player" data-program="interference"></div>
+    <div class="callout">
+      <div class="callout-title">Try this in the player</div>
+      <p>Click line <code>2: H 0</code> to see the two equal 50% bars, then click line <code>3: H 0</code> (or the final dot in the scrubber) to watch <code>|0001&gt;</code> vanish and <code>|0000&gt;</code> return to <code>100.0%</code>. Nothing was measured or discarded—the amplitude simply cancelled.</p>
+    </div>
+  </section>
+
+  <section id="phase-kickback" data-step-title="Phase Kickback">
+    <h2>7. Phase kickback: turning an invisible sign into a visible answer</h2>
+    <p>Interference becomes an algorithmic engine as soon as an operation flips a phase between two layers of Hadamards. Insert <code>Z 0</code> between the two <code>H 0</code> gates:</p>
+    <ul>
+      <li><code>H 0</code> puts qubit 0 in <code>(|0000&gt; + |0001&gt;)/&radic;2</code>.</li>
+      <li><code>Z 0</code> multiplies <code>|0001&gt;</code> by <code>-1</code>, producing <code>(|0000&gt; - |0001&gt;)/&radic;2</code>.</li>
+      <li>The second <code>H 0</code> now interferes <code>+0.5 - 0.5 = 0</code> on <code>|0000&gt;</code> and <code>+0.5 + 0.5 = 1</code> on <code>|0001&gt;</code>!</li>
+    </ul>
+    <pre class="q4"># H, Z, H: a phase flip in the middle steers the final outcome to |0001>
+H 0
+Z 0
+H 0</pre>
+    <div class="qsim-player" data-program="phase-kickback"></div>
+    <div class="callout">
+      <div class="callout-title">Try this in the player</div>
+      <p>Click line <code>3: Z 0</code> and tap the <code>|0001&gt;</code> bar in the chart. Notice the probability stays at <code>50.0%</code>, while the phase jumps from <code>0&deg;</code> to <code>180&deg;</code> (bar colour flips). Then click line <code>4: H 0</code> to watch that hidden sign move <code>100.0%</code> of the probability onto <code>|0001&gt;</code>.</p>
+    </div>
+    <p>In multi-qubit algorithms such as <a href="examples-foundations.html#deutsch-jozsa">Deutsch-Jozsa</a>, <a href="examples-algorithms.html#bernstein-vazirani">Bernstein-Vazirani</a>, and <a href="examples-algorithms.html#grover2">Grover search</a>, controlled oracles apply this exact <code>-1</code> phase kickback selectively to marked states so that a final Hadamard layer converts hidden phases into measurable bits.</p>
+
+    <div class="guide-quiz" data-answer="c">
+      <div class="quiz-title">Check your understanding</div>
+      <p class="quiz-prompt">Starting from <code>|0000&gt;</code>, what final state does the sequence <code>H 0</code>, <code>Z 0</code>, <code>H 0</code> produce?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a"><code>|0000&gt;</code> with probability 1, because <code>Z 0</code> only affects phase.</button>
+        <button type="button" class="quiz-option" data-choice="b">An equal 50/50 mix of <code>|0000&gt;</code> and <code>|0001&gt;</code>.</button>
+        <button type="button" class="quiz-option" data-choice="c" data-feedback="The phase flip on |0001> reverses constructive and destructive interference in the second H gate."><code>|0001&gt;</code> with probability 1 (100%).</button>
+      </div>
+      <div class="quiz-feedback"></div>
+      <div class="quiz-explanation quiz-hidden">While <code>Z 0</code> leaves probabilities unchanged in the computational basis, flipping the sign of <code>|0001&gt;</code> turns <code>(|0&gt;+|1&gt;)/&radic;2</code> into <code>(|0&gt;-|1&gt;)/&radic;2</code>. The second Hadamard maps <code>(|0&gt;-|1&gt;)/&radic;2</code> deterministically to <code>|1&gt;</code> (<code>|0001&gt;</code>).</div>
+    </div>
+  </section>
+
+  <section id="entanglement" data-step-title="Entanglement">
+    <h2>8. Entanglement: states that cannot be separated</h2>
+    <p>With two or more qubits, a combined state can become <strong>entangled</strong>: it cannot be written as one state for qubit 0 times one state for qubit 1. The canonical example is the <strong>Bell state</strong>:</p>
+    <ol>
+      <li><code>H 0</code> puts qubit 0 into superposition: <code>(|0000&gt; + |0001&gt;)/&radic;2</code>.</li>
+      <li><code>CX 0 1</code> flips target qubit 1 only in the basis states where control qubit 0 is <code>1</code>. That turns <code>|0001&gt;</code> into <code>|0011&gt;</code> while leaving <code>|0000&gt;</code> untouched.</li>
+    </ol>
+    <pre class="q4"># Bell state: qubits 0 and 1 are maximally entangled
+H 0
+CX 0 1</pre>
+    <div class="qsim-player" data-program="entanglement"></div>
+    <div class="callout">
+      <div class="callout-title">Try this in the player</div>
+      <p>Step from <code>H 0</code> to <code>CX 0 1</code> and watch the wire strip on the right highlight both <code>q0</code> and <code>q1</code>. Notice that <code>|0001&gt;</code> drops to zero while <code>|0011&gt;</code> jumps to <code>50.0%</code>. Neither qubit is individually <code>0</code> or <code>1</code>, yet whenever you measure both, they always agree.</p>
+    </div>
+    <p>Entanglement powers <a href="examples-foundations.html#bell">Bell pairs</a>, 4-qubit <a href="examples-foundations.html#ghz4">GHZ states</a>, <a href="examples-foundations.html#superdense">superdense coding</a>, and <a href="examples-foundations.html#teleport">quantum teleportation</a>.</p>
+
+    <div class="guide-quiz" data-answer="a">
+      <div class="quiz-title">Check your understanding</div>
+      <p class="quiz-prompt">In the Bell state <code>(|0000&gt; + |0011&gt;)/&radic;2</code>, if you measure qubit 0 and observe <code>1</code>, what will measuring qubit 1 immediately return?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a" data-feedback="Measuring q0=1 collapses the state to |0011>, forcing q1 to be 1 as well.">Always <code>1</code> (100% certainty).</button>
+        <button type="button" class="quiz-option" data-choice="b"><code>0</code> or <code>1</code> with 50/50 probability.</button>
+        <button type="button" class="quiz-option" data-choice="c">Always <code>0</code>, because <code>CX</code> flips it back.</button>
+      </div>
+      <div class="quiz-feedback"></div>
+      <div class="quiz-explanation quiz-hidden">Because the only surviving basis states with non-zero amplitude are <code>|0000&gt;</code> and <code>|0011&gt;</code>, outcomes <code>|0001&gt;</code> and <code>|0010&gt;</code> have zero probability. Observing <code>q0 = 1</code> collapses the entire state to <code>|0011&gt;</code>, so <code>q1</code> is guaranteed to be <code>1</code>.</div>
+    </div>
+  </section>
+
+  <section id="measurement" data-step-title="Measurement &amp; Shots">
+    <h2>9. Measurement, collapse, and repeated shots</h2>
+    <p><strong>Measurement</strong> is how you extract classical bits from the quantum state. When KetZero measures qubit <code>q</code>:</p>
+    <ol>
+      <li>It sums the probabilities of every basis state where bit <code>q</code> is <code>1</code>, calling that total <code>p1</code>.</li>
+      <li>It draws one random number to choose <code>1</code> (with probability <code>p1</code>) or <code>0</code> (with probability <code>1 - p1</code>).</li>
+      <li>It <em>collapses</em> the state vector: amplitudes inconsistent with the observed bit are set to <code>0</code>, and the remaining amplitudes are divided by the square root of the chosen branch's probability so the total probability returns to <code>1</code>.</li>
+    </ol>
+    <pre class="q4"># Entangle qubits 0 and 1, then measure both into classical bits
+H 0
+CX 0 1
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1</pre>
+    <div class="qsim-player" data-program="measurement"></div>
+    <div class="callout">
+      <div class="callout-title">Try this in the player</div>
+      <p>Click line <code>4: MEASURE 0 -&gt; 0</code>. For this recorded seed-7 run, the two 50% bars collapse onto a single <code>100.0%</code> bar and the classical register updates from <code>c3c2c1c0 = 0000</code>. Then step to line <code>5: MEASURE 1 -&gt; 1</code>: the bars do not move at all because qubit 1 was already fixed by measuring qubit 0, and the final <strong>1000-shot histogram</strong> appears below.</p>
+    </div>
+    <p>Because a single measurement yields only one random sample, quantum programs are run for many <strong>shots</strong> (for example <code>ketzero run FILE --shots 1000</code>). When a program contains no <code>MEASURE</code>, <code>RESET</code>, or <code>IF</code>, KetZero executes the circuit once and <em>samples</em> the final distribution <code>shots</code> times; when it contains mid-circuit measurement, reset, or conditionals, KetZero re-executes the circuit for every shot and tallies the classical register (or final qubits if no <code>MEASURE</code> occurred).</p>
+
+    <div class="guide-quiz" data-answer="b">
+      <div class="quiz-title">Check your understanding</div>
+      <p class="quiz-prompt">How does KetZero run a circuit with <code>--shots 1000</code> when the file contains <code>MEASURE 0 -&gt; 0</code> and <code>IF 0 == 1 X 1</code>?</p>
+      <div class="quiz-options">
+        <button type="button" class="quiz-option" data-choice="a">It runs the circuit once and samples the final probabilities 1000 times.</button>
+        <button type="button" class="quiz-option" data-choice="b" data-feedback="Programs with MEASURE, RESET, or IF are dynamic and re-executed per shot.">It re-executes the program 1000 times from |0000&gt; (one shot per run) and counts the <code>c3c2c1c0</code> classical register.</button>
+        <button type="button" class="quiz-option" data-choice="c">It skips the <code>IF</code> statement unless <code>--seed</code> is omitted.</button>
+      </div>
+      <div class="quiz-feedback"></div>
+      <div class="quiz-explanation quiz-hidden">Static circuits (gates and <code>BARRIER</code> only) produce a fixed final state vector that can be sampled directly. Any circuit with <code>MEASURE</code>, <code>RESET</code>, or <code>IF</code> can branch mid-execution, so KetZero simulates all 1000 shots independently and keys the counts by <code>c3c2c1c0</code> when <code>MEASURE</code> is present.</div>
+    </div>
+  </section>
+
+  <section id="limits" data-step-title="Scaling &amp; Simulation">
+    <h2>10. Why 4 qubits means 16 amplitudes &amp; how KetZero simulates each step</h2>
+    <p>Every qubit you add <strong>doubles</strong> the number of basis states and complex amplitudes required to describe the machine. One qubit needs 2 amplitudes, two need 4, four need <code>2<sup>4</sup> = 16</code>, ten need 1,024, and fifty qubits require over a quadrillion complex numbers—more memory than an ordinary computer possesses. A real quantum processor stores that state in physical hardware rather than RAM, using interference to amplify right answers before measurement.</p>
+    <aside class="callout warn">
+      <div class="callout-title">Real hardware vs noise-free simulation</div>
+      <p>KetZero is an ideal, noise-free simulator: gates are mathematically exact and amplitudes never decay. Real physical qubits suffer from <em>decoherence</em> (stray heat, radiation, and electromagnetic noise) and imperfect gates, requiring cryogenic isolation and quantum error correction across many physical qubits per logical qubit.</p>
+    </aside>
+    <h3>Inside KetZero's Rust simulation engine</h3>
+    <p>In KetZero, the quantum state is an immutable array of 16 complex amplitudes (see <code>design/core.md</code>):</p>
+    <ul>
+      <li><strong>Gate application:</strong> KetZero never constructs a 16&times;16 matrix. For a single-target gate on qubit <code>t</code>, it pairs basis indices that differ only in bit <code>t</code> (skipping pairs where any control bit is <code>0</code>) and multiplies each pair by a 2&times;2 matrix.</li>
+      <li><strong>Measurement &amp; reset:</strong> <code>MEASURE</code> draws one number from a seeded Mersenne Twister generator (<code>PyRandom</code>), collapses the incompatible amplitudes to <code>0</code>, and renormalises the survivors. <code>RESET q</code> measures qubit <code>q</code> and flips it with <code>X</code> if the outcome was <code>1</code>.</li>
+      <li><strong>Error atomicity:</strong> if an instruction fails validation (for instance a qubit index outside <code>0..3</code>), the machine state and classical register are completely unchanged—which is how the interactive REPL reports an error and lets you keep working.</li>
+    </ul>
+    <div class="callout tip">
+      <div class="callout-title">Where to go next</div>
+      <p>You now have all the building blocks! Continue to <a href="examples-foundations.html">Examples: foundations</a> to step through Bell pairs, GHZ states, superdense coding, teleportation, and Deutsch-Jozsa—or jump to <a href="examples-algorithms.html">Examples: algorithms</a> and <a href="writing-programs.html">Writing programs</a> to code your own circuits.</p>
+    </div>
+  </section>
+</main>
+<footer class="guide-footer">
+  <p>Built by <a href="https://github.com/conductor-oss/conductor-software-factory" target="_blank" rel="noopener noreferrer">Conductor Software Factory</a></p>
+</footer>
+<script src="assets/traces.js"></script>
+<script src="assets/player.js"></script>
+<script src="assets/sandbox.js"></script>
+<script src="assets/guide-ui.js"></script>
+</body>
+</html>

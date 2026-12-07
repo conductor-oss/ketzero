@@ -1,0 +1,3 @@
+# H then CX entangles qubits 0 and 1 into a Bell pair.
+H 0
+CX 0 1

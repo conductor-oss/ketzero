@@ -1,0 +1,76 @@
+{
+  "module": "QSim4",
+  "config": "QSim4.cfg",
+  "state": [
+    "qstate",
+    "cbits"
+  ],
+  "result": "result",
+  "adapter": "node specs/conformance/adapter.mjs",
+  "mutants": [
+    {
+      "invariant": "TypeOK",
+      "next": "NextBadValue"
+    },
+    {
+      "invariant": "Normalized",
+      "next": "NextNoScale"
+    },
+    {
+      "invariant": "Canonical",
+      "next": "NextNoHalve"
+    },
+    {
+      "invariant": "IdleQubitsStayZero",
+      "next": "NextBigEndian"
+    },
+    {
+      "invariant": "IdleCbitsStayZero",
+      "next": "NextWrongCbit"
+    },
+    {
+      "invariant": "ErrorsAreAtomic",
+      "next": "NextDirtyFail"
+    },
+    {
+      "invariant": "MeasurementCollapses",
+      "next": "NextNoCollapse"
+    }
+  ],
+  "mapping": {
+    "interface": "The Rust binary's JSON-lines machine protocol (`qsim4 machine`, design/rust.md 'Machine protocol') driving ONE live Machine exactly like the REPL does. Binary: $QSIM4_BIN if set (relative paths are relative to the repository root); otherwise the adapter runs `cargo build --release --offline --quiet` in the repository root with CARGO_TARGET_DIR=<root>/.cc-cache/cargo-target and uses <root>/.cc-cache/cargo-target/release/qsim4. The adapter spawns one long-lived `qsim4 machine` (cwd = repository root), writes one JSON request per line and reads one JSON reply per line. Spec qubit/cbit numbers are passed unchanged (0-based); spec cbits[c+1] is classical bit c. The adapter's own JSON-lines interface to the harness (ops reset/step/state) is unchanged.",
+    "init": {
+      "call": "send {\"op\":\"reset\"}",
+      "result": "\"none\""
+    },
+    "execute": "Every action is one REPL statement TEXT sent as {\"op\":\"step\",\"text\":TEXT,\"seed\":S}. Reply result \"ok\" => spec result \"ok\"; reply result \"E_...\" => spec result = that code; the machine is NOT restored by the adapter (step must be atomic; the readback proves it). A reply with ok=false is an adapter failure.",
+    "actions": {
+      "Gate(g, qs)": {
+        "text": "g followed by the qubits separated by single spaces, e.g. Gate(\"CX\", <<0, 1>>) -> \"CX 0 1\"; Gate(\"H\", <<4>>) -> \"H 4\"; Gate(\"FOO\", <<0>>) -> \"FOO 0\"; Gate(\"CX\", <<0, 0>>) -> \"CX 0 0\"",
+        "rng": "seed 0 in the step request; applied directly to the live machine",
+        "result": "\"ok\" or QSimError.code"
+      },
+      "IfGate(c, v, g, qs)": {
+        "text": "\"IF c == v \" + gate text as for Gate, e.g. IfGate(0, 1, \"X\", <<1>>) -> \"IF 0 == 1 X 1\"",
+        "rng": "seed 0 in the step request; applied directly to the live machine",
+        "result": "\"ok\" (also when the condition is false) or QSimError.code"
+      },
+      "Measure(q, c, o)": {
+        "text": "\"MEASURE q -> c\", e.g. Measure(1, 0, 1) -> \"MEASURE 1 -> 0\"",
+        "outcome": "Force outcome o by seed search: S0 = {\"op\":\"state\"} reply (state, cbits). For s in 0..255: send {\"op\":\"set\",state:S0.state,cbits:S0.cbits}, then {\"op\":\"step\",\"text\":TEXT,\"seed\":s}. If the result is an error code: send set S0 again, then step with seed s once more, result = that code, stop. Otherwise read {\"op\":\"state\"}; if cbits[c] == o keep this machine, result \"ok\", stop. If no seed gives o: send set S0 (machine unchanged), result \"E_NO_SEED\" (a conformance failure).",
+        "result": "\"ok\" or QSimError.code (\"E_CBIT_RANGE\" for c = 4)"
+      },
+      "Reset(q, o)": {
+        "text": "\"RESET q\"",
+        "outcome": "o is the outcome of the measurement inside RESET. Seed search as for Measure (set S0, step \"RESET q\" with seed s, read state), but the observed outcome of the candidate is decided from its state: compute from S0.state (plain arithmetic in the adapter) C0 = normalise(amplitudes with bit q = 0, others 0) and C1 = the same for bit q = 1 with bit q then flipped (index i -> i ^ (1<<q)); the observed outcome is the b whose C_b equals the candidate state within 1e-6 up to a global sign. Accept when observed == o, or when C0 and C1 coincide (either outcome gives the same state). Normalise only a non-zero projection.",
+        "result": "\"ok\" or QSimError.code"
+      }
+    },
+    "readback": {
+      "cbits": "{\"op\":\"state\"} reply .cbits -> JSON array of 4 ints [c0, c1, c2, c3] (spec <<c0, c1, c2, c3>>)",
+      "qstate": "From the {\"op\":\"state\"} reply .state ([re, im] pairs) (16 complex, index i = sum(b_q << q), qubit 0 least significant): (1) if any |imag| > 1e-6 emit {\"pos\":[],\"neg\":[],\"k\":-1}. (2) find the smallest k in 0..6 such that every x_i = real_i * sqrt(2)**k is within 1e-6 of an integer; none -> emit the k = -1 sentinel. (3) n_i = round(x_i); if the first non-zero n_i (lowest i) is negative, negate all n_i (global sign is unobservable). (4) emit {\"pos\": [max(n_i, 0) for i in 0..15], \"neg\": [max(-n_i, 0) for i in 0..15], \"k\": k} - JSON arrays of 16 ints where array position i (spec sequence index i+1) is basis index i.",
+      "result": "the string above",
+      "ghosts": "atomicOk and collapseOk are spec-only audit variables; they are not read back or compared"
+    }
+  }
+}

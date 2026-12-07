@@ -1,0 +1,21 @@
+# Grover search on 2 qubits
+# Problem: Find the marked item |q1 q0> = 10 among 4 with one Grover iteration (exact for N=4).
+# Expected: 0010 with probability 1.
+H 0
+H 1
+# oracle marking 10
+X 0
+CZ 0 1
+X 0
+# diffusion
+H 0
+H 1
+X 0
+X 1
+CZ 0 1
+X 0
+X 1
+H 0
+H 1
+MEASURE 0 -> 0
+MEASURE 1 -> 1

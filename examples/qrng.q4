@@ -1,0 +1,8 @@
+# Quantum random number generator
+# Problem: Produce a uniformly random 4-bit number by putting every qubit in superposition and measuring it.
+# Expected: each of the 16 outcomes 0000..1111 (c3c2c1c0) with probability 1/16 = 0.0625.
+H 0
+H 1
+H 2
+H 3
+MEASURE ALL

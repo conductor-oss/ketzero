@@ -1,0 +1,17 @@
+# Bernstein-Vazirani
+# Problem: Recover the hidden bit string s = 101 (s2 s1 s0) of the oracle f(x) = s.x mod 2 with a single query. Inputs q0..q2, ancilla q3.
+# Expected: the measured register is the secret: 0101 with probability 1.
+X 3
+H 0
+H 1
+H 2
+H 3
+# oracle for s = 101: CX from each input bit where s is 1
+CX 0 3
+CX 2 3
+H 0
+H 1
+H 2
+MEASURE 0 -> 0
+MEASURE 1 -> 1
+MEASURE 2 -> 2

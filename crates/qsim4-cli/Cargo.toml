@@ -1,0 +1,18 @@
+[package]
+name = "qsim4-cli"
+version = "0.1.0"
+edition = "2021"
+default-run = "ketzero"
+
+[[bin]]
+name = "qsim4"
+path = "src/main.rs"
+
+[[bin]]
+name = "ketzero"
+path = "src/main.rs"
+
+[dependencies]
+qsim4-core = { path = "../qsim4-core" }
+qsim4-lang = { path = "../qsim4-lang" }
+qsim4-examples = { path = "../qsim4-examples" }

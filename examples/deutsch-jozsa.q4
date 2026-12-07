@@ -1,0 +1,17 @@
+# Deutsch-Jozsa
+# Problem: Decide with one oracle query whether f(x) = x2 XOR (x0 AND x1) on 3 bits is constant or balanced (it is balanced). Inputs q0..q2, ancilla q3.
+# Expected: any measured input register other than 000 means balanced: 0100, 0101, 0110, 0111 each with probability 1/4; 0000 is impossible. (Replace the oracle lines by nothing, i.e. constant f=0, and the result is always 0000.)
+X 3
+H 0
+H 1
+H 2
+H 3
+# oracle: f = x2 XOR (x0 AND x1)
+CX 2 3
+CCX 0 1 3
+H 0
+H 1
+H 2
+MEASURE 0 -> 0
+MEASURE 1 -> 1
+MEASURE 2 -> 2

@@ -1,0 +1,14 @@
+# Superdense coding
+# Problem: Send two classical bits (m1 m0 = 11) from Alice to Bob by transmitting a single qubit of a shared Bell pair.
+# Expected: 0011 with probability 1 (c0 = Z-bit = 1, c1 = X-bit = 1).
+# To change the message: drop the X line (m1 = 0) and/or the Z line (m0 = 0).
+H 0
+CX 0 1
+# Alice encodes
+X 0
+Z 0
+# Bob decodes
+CX 0 1
+H 0
+MEASURE 0 -> 0
+MEASURE 1 -> 1

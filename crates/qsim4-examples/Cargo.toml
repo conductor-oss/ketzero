@@ -1,0 +1,12 @@
+[package]
+name = "qsim4-examples"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "qsim4_examples"
+path = "src/lib.rs"
+
+[dependencies]
+qsim4-core = { path = "../qsim4-core" }
+qsim4-lang = { path = "../qsim4-lang" }

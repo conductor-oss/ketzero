@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="60" height="60" role="img">
+  <title>KetZero</title>
+  <rect x="2" y="2" width="56" height="56" rx="6" fill="#d7ebe5" stroke="#277568" stroke-width="3"/>
+  <text x="30" y="39" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="27" font-weight="700" fill="#18564d">|0⟩</text>
+</svg>

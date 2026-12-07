@@ -1,0 +1,13 @@
+[package]
+name = "qsim4-guide"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "qsim4-guide-traces"
+path = "src/main.rs"
+
+[dependencies]
+qsim4-core = { path = "../qsim4-core" }
+qsim4-lang = { path = "../qsim4-lang" }
+qsim4-examples = { path = "../qsim4-examples" }

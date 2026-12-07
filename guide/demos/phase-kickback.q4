@@ -1,0 +1,4 @@
+# Z between two Hadamards flips the phase, so interference sends qubit 0 to 1.
+H 0
+Z 0
+H 0

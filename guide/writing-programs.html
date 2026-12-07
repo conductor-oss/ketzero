@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing programs for KetZero</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<nav class="guide-nav" aria-label="Guide chapters">
+  <a class="guide-brand" href="index.html" aria-label="KetZero home"><span class="guide-logo" aria-hidden="true">|0⟩</span><span class="guide-brand-name">KetZero</span></a>
+  <a href="index.html">Home</a>
+  <a href="how-quantum-computers-work.html">How quantum computers work</a>
+  <a href="examples-foundations.html">Examples: foundations</a>
+  <a href="examples-algorithms.html">Examples: algorithms</a>
+  <a href="writing-programs.html" aria-current="page">Writing programs</a>
+  <button type="button" class="guide-theme-btn" data-action="toggle-theme">Theme</button>
+</nav>
+<main data-guide-chapter="programming" data-prev-page="examples-algorithms.html">
+<header class="guide-chapter-header">
+  <h1>Writing programs for KetZero</h1>
+  <p class="lead">KetZero simulates <strong>4 qubits</strong> and <strong>4 classical bits</strong> driven by small <code>.q4</code> text files with one instruction per line. Work through the 10 interactive steps below, test circuits live in the browser playground, or switch to <strong>All steps</strong> for a single-page reference.</p>
+</header>
+
+<section id="build" data-step-title="Build and install">
+<h2>Build and install</h2>
+<p>KetZero is written in Rust. From the repository root, build the release binary once:</p>
+<pre class="console">cargo build --release</pre>
+<p>Then run the binary at <code>target/release/ketzero</code>, or add it to your <code>PATH</code> so the commands in later steps work as written. Without building separately you can run <code>cargo run -p qsim4-cli -- &lt;args&gt;</code>.</p>
+<div class="callout tip">
+  <p class="callout-title">Try circuits right in your browser</p>
+  <p>You do not have to wait for a local build to experiment: Step 2 embeds a live <code>.q4</code> playground, and every valid or error code block on this page has a <strong>Try live</strong> button right above it.</p>
+</div>
+</section>
+
+<section id="tutorial" data-step-title="Interactive tutorial">
+<h2>Tutorial: your first program</h2>
+<p>Edit and run <code>.q4</code> instructions directly in the live sandbox below, or follow Steps 1–6 to build the same circuits on disk.</p>
+
+<div class="qsim-playground" data-source="# Starter Bell pair&#10;H 0&#10;CX 0 1&#10;MEASURE 0 -&gt; 0&#10;MEASURE 1 -&gt; 1"></div>
+
+<div class="callout tip">
+  <p class="callout-title">Guided sandbox challenges</p>
+  <ol>
+    <li><strong>Build a 4-qubit GHZ state:</strong> Replace the starter code with <code>H 0</code>, <code>CX 0 1</code>, <code>CX 1 2</code>, <code>CX 2 3</code> and click <strong>Run</strong>. Step to the end and verify only <code>|0000&gt;</code> and <code>|1111&gt;</code> have probability 50%.</li>
+    <li><strong>Test parameter expressions:</strong> Try <code>RY 0 pi/3</code> or <code>U 0 pi/2 0 -pi</code>, then tap any bar in the histogram to inspect its exact amplitude and phase angle.</li>
+    <li><strong>Trigger a live error diagnostic:</strong> Type <code>HH 0</code> or <code>RX 4</code> and click <strong>Run</strong> to see the exact <code>line L, col C: E_CODE</code> message and fix hint without losing your code.</li>
+  </ol>
+</div>
+
+<p><strong>Step 1.</strong> Create <code>first.q4</code> containing a single gate. <code>H</code> is the Hadamard gate; <code>0</code> is the qubit it acts on. Qubits are numbered 0 to 3 and every qubit starts in |0&gt;.</p>
+<pre class="q4">H 0</pre>
+<p><strong>Step 2.</strong> Run it from the repository root:</p>
+<pre class="console">ketzero run first.q4 --shots 1000 --seed 7</pre>
+<p>The output is a histogram of 1000 simulated shots. Outcomes are bitstrings written <code>q3q2q1q0</code> (qubit 0 is the rightmost bit), so you will see about half <code>0000</code> and half <code>0001</code>: qubit 0 is in an equal superposition.</p>
+<p><strong>Step 3.</strong> Useful options: <code>--shots N</code> (1 to 100000), <code>--seed S</code> (same seed, same output), <code>--state</code> (also print the final amplitudes) and <code>--json</code> (one machine-readable line).</p>
+<p><strong>Step 4.</strong> Grow it into a Bell pair. <code>CX 0 1</code> flips qubit 1 when qubit 0 is 1, entangling them. Now the outcomes are only <code>0000</code> and <code>0011</code>: the qubits always agree.</p>
+<pre class="q4"># Bell pair
+H 0
+CX 0 1</pre>
+<p><strong>Step 5.</strong> Measure into classical bits so the result lands in the classical register.</p>
+<pre class="q4"># Bell pair, measured
+H 0
+CX 0 1
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1</pre>
+<p>Now the keys are <code>c3c2c1c0</code>: the classical register, and still only <code>0000</code> and <code>0011</code>.</p>
+<p><strong>Step 6: debugging.</strong> Mistakes are reported with line and column, plus a hint, and nothing runs. Here the gate name is misspelled:</p>
+<pre class="q4-error" data-error="E_UNKNOWN_GATE">HH 0</pre>
+<pre class="console">line 1, col 1: E_UNKNOWN_GATE: unknown gate 'HH'
+  hint: ...</pre>
+<p>Fix the line named in the message and run again. The exit status is 2 for input errors.</p>
+<details><summary>Exercise 1: make qubit 3 a coin flip</summary>
+<p>Solution: apply <code>H</code> to qubit 3; outcomes will be <code>0000</code> and <code>1000</code>.</p>
+<pre class="q4">H 3</pre></details>
+</section>
+
+<section id="statements" data-step-title="Statements and syntax">
+<h2>Statements</h2>
+<p>A program is a list of lines. Rules:</p>
+<ul>
+  <li>One statement per line; blank lines are ignored.</li>
+  <li><code>#</code> starts a comment that runs to the end of the line.</li>
+  <li>Keywords and gate names are case-insensitive: <code>h 0</code> equals <code>H 0</code>.</li>
+  <li>Qubits are plain non-negative integers separated by spaces and/or commas: <code>CX 0 1</code> and <code>CX 0,1</code> are the same.</li>
+  <li>Only ASCII characters are allowed outside comments.</li>
+</ul>
+<div class="table-wrap" style="overflow-x: auto; max-width: 100%;">
+<table>
+<tr><th>Statement</th><th>Meaning</th></tr>
+<tr><td><code>GATE q [q...] [params]</code></td><td>apply a gate</td></tr>
+<tr><td><code>MEASURE q -&gt; c</code></td><td>measure qubit q into classical bit c</td></tr>
+<tr><td><code>MEASURE ALL</code></td><td>measure qubit i into bit i for all four</td></tr>
+<tr><td><code>RESET q</code></td><td>force qubit q back to |0&gt;</td></tr>
+<tr><td><code>BARRIER</code></td><td>no-op separator</td></tr>
+<tr><td><code>IF c == v GATE ...</code></td><td>apply a gate only if classical bit c equals v (0 or 1)</td></tr>
+</table>
+</div>
+<pre class="q4"># comma and whitespace are interchangeable, case does not matter
+cx 0, 1
+Ccx 0 1 2
+x 3</pre>
+<div class="callout warn">
+  <p class="callout-title">Bitstring convention</p>
+  <p>Bitstrings are always big-endian: <code>q3q2q1q0</code> for qubits and <code>c3c2c1c0</code> for classical bits. Qubit <code>0</code> is the rightmost (least significant) bit.</p>
+</div>
+<p>A qubit must be an unsigned integer. A decimal like <code>1.5</code> is a syntax error:</p>
+<pre class="q4-error" data-error="E_PARSE">H 1.5</pre>
+
+<div class="guide-quiz" data-answer="c">
+  <div class="quiz-title">Check your understanding: statement syntax</div>
+  <p class="quiz-prompt">Which of the following lines is valid <code>.q4</code> syntax?</p>
+  <div class="quiz-options">
+    <button type="button" class="quiz-option" data-choice="a"><span><code>H 0; X 1</code> (two statements on one line)</span></button>
+    <button type="button" class="quiz-option" data-choice="b"><span><code>H 1.0</code> (float qubit index)</span></button>
+    <button type="button" class="quiz-option" data-choice="c"><span><code>cx 0, 1 # entangle</code></span></button>
+  </div>
+  <div class="quiz-feedback" aria-live="polite"></div>
+  <div class="quiz-explanation quiz-hidden"><code>cx 0, 1 # entangle</code> is valid: gate names are case-insensitive, commas and whitespace can both separate qubit operands, and <code>#</code> begins an end-of-line comment. Multiple statements on one line and non-integer qubit indices raise <code>E_PARSE</code>.</div>
+</div>
+</section>
+
+<section id="gates" data-step-title="All 25 gates">
+<h2>Gates</h2>
+<p>There are 25 gates. For multi-qubit gates the <strong>controls come first and the target last</strong> (for <code>SWAP</code> and <code>CSWAP</code> the last two qubits are swapped). Conventions follow OpenQASM 2 / Qiskit.</p>
+<div class="table-wrap" style="overflow-x: auto; max-width: 100%;">
+<table>
+<tr><th>Gate</th><th>Qubits</th><th>Params</th><th>What it does</th></tr>
+<tr><td>I</td><td>1</td><td>0</td><td>identity</td></tr>
+<tr><td>X</td><td>1</td><td>0</td><td>bit flip (NOT)</td></tr>
+<tr><td>Y</td><td>1</td><td>0</td><td>Pauli Y</td></tr>
+<tr><td>Z</td><td>1</td><td>0</td><td>phase flip: sign change on |1&gt;</td></tr>
+<tr><td>H</td><td>1</td><td>0</td><td>Hadamard: |0&gt; to an equal superposition</td></tr>
+<tr><td>S, SDG</td><td>1</td><td>0</td><td>quarter-turn phase (i on |1&gt;) and its inverse</td></tr>
+<tr><td>T, TDG</td><td>1</td><td>0</td><td>eighth-turn phase and its inverse</td></tr>
+<tr><td>SX</td><td>1</td><td>0</td><td>square root of X</td></tr>
+<tr><td>RX, RY, RZ</td><td>1</td><td>1</td><td>rotation by an angle in radians about the x, y, z axis</td></tr>
+<tr><td>P</td><td>1</td><td>1</td><td>phase gate: multiply |1&gt; by e^(i&middot;angle)</td></tr>
+<tr><td>U</td><td>1</td><td>3</td><td>general single-qubit gate: theta, phi, lambda</td></tr>
+<tr><td>CX, CY, CZ, CH</td><td>2</td><td>0</td><td>X, Y, Z or H on the second qubit if the first is 1</td></tr>
+<tr><td>SWAP</td><td>2</td><td>0</td><td>exchange two qubits</td></tr>
+<tr><td>CP, CRZ</td><td>2</td><td>1</td><td>controlled phase / controlled Z rotation</td></tr>
+<tr><td>CCX</td><td>3</td><td>0</td><td>Toffoli: flip the target if both controls are 1</td></tr>
+<tr><td>CSWAP</td><td>3</td><td>0</td><td>Fredkin: swap the last two if the first is 1</td></tr>
+<tr><td>CCZ</td><td>3</td><td>0</td><td>phase flip if all three are 1</td></tr>
+</table>
+</div>
+<pre class="q4"># one gate from each family
+H 0
+RX 1 pi/2
+CX 0 2
+CP 0 3 pi/4
+CCX 0 1 3
+CSWAP 3 0 1</pre>
+<p>Wrong number of qubits is an arity error, and the qubit count is checked before ranges:</p>
+<pre class="q4-error" data-error="E_ARITY">CX 0</pre>
+<p>A gate cannot use the same qubit twice:</p>
+<pre class="q4-error" data-error="E_DUP_QUBIT">CX 1 1</pre>
+<details><summary>Exercise 2: swap the values of qubits 0 and 1 without SWAP</summary>
+<p>Solution: three CX gates (X first so the swap is visible).</p>
+<pre class="q4">X 0
+CX 0 1
+CX 1 0
+CX 0 1</pre></details>
+</section>
+
+<section id="parameters" data-step-title="Parameters and expressions">
+<h2>Parameters</h2>
+<p>Parameterised gates take angles after the qubits, in radians. A parameter is a number or an expression over numbers, <code>pi</code> (any case), <code>+ - * /</code>, parentheses and unary minus. No other names or functions exist and nothing is passed to <code>eval</code>.</p>
+<pre class="q4">RZ 0 pi/4
+RX 1 -(pi+1)*2
+RY 2 0.5
+RY 3 1e-3
+P 0 2*pi/3</pre>
+<div class="callout">
+  <p class="callout-title">How parameters are split</p>
+  <p>Commas at the top level separate parameters. Whitespace also separates them when one operand ends and the next begins, or when a sign starts a new operand: a sign with a space before and none after it. So <code>U 0 pi/2 0 -pi</code> has three parameters, while <code>pi - 1</code> and <code>pi-1</code> are each one. A single optional comma may sit between the qubits and the parameters. Writing two operands with no gap, like <code>2pi</code>, is a syntax error: write <code>2*pi</code>.</p>
+</div>
+<pre class="q4">U 0 pi/2 0 -pi
+U 1, pi/2, 0, pi
+RZ 2, pi - 1</pre>
+<pre class="q4-error" data-error="E_PARAM">RZ 0 foo</pre>
+<pre class="q4-error" data-error="E_PARAM">RZ 0 1/0</pre>
+<details><summary>Exercise 3: a Z gate built from rotations</summary>
+<p>Solution: <code>RZ 0 pi</code> equals Z up to an unobservable global phase; <code>P 0 pi</code> equals Z exactly.</p>
+<pre class="q4">H 0
+RZ 0 pi
+H 0</pre></details>
+
+<div class="guide-quiz" data-answer="b">
+  <div class="quiz-title">Check your understanding: parameter expressions</div>
+  <p class="quiz-prompt">How does KetZero interpret <code>U 0 pi/2 0 -pi</code>?</p>
+  <div class="quiz-options">
+    <button type="button" class="quiz-option" data-choice="a"><span>Syntax error (<code>E_PARSE</code>) because commas are mandatory between parameters</span></button>
+    <button type="button" class="quiz-option" data-choice="b"><span>Three valid parameters: <code>pi/2</code>, <code>0</code>, and <code>-pi</code></span></button>
+    <button type="button" class="quiz-option" data-choice="c"><span>Two parameters: <code>pi/2</code> and <code>0 - pi</code></span></button>
+  </div>
+  <div class="quiz-feedback" aria-live="polite"></div>
+  <div class="quiz-explanation quiz-hidden">Whitespace separates parameters when one operand ends and a new operand (or a unary sign with a space before it and no space after it, like <code>-pi</code>) begins. So <code>0 -pi</code> splits into two parameters, whereas <code>0 - pi</code> (with spaces around <code>-</code>) is a single subtraction expression.</div>
+</div>
+</section>
+
+<section id="measurement" data-step-title="Measurement and reset">
+<h2>Measurement</h2>
+<p><code>MEASURE q -&gt; c</code> measures qubit q, collapsing it to 0 or 1, and stores the result in classical bit c. <code>MEASURE ALL</code> measures qubits 0 to 3 into bits 0 to 3. <code>RESET q</code> measures a qubit and flips it if needed so it ends in |0&gt; (it does not touch the classical register). <code>BARRIER</code> does nothing; it only separates sections for the reader.</p>
+<pre class="q4">H 0
+H 1
+MEASURE 0 -&gt; 2
+MEASURE 1 -&gt; 3
+RESET 0
+BARRIER
+MEASURE ALL</pre>
+<div class="callout">
+  <p class="callout-title">Static vs dynamic runs</p>
+  <p>A program with no <code>MEASURE</code>, <code>RESET</code> or <code>IF</code> is simulated once and the final state is sampled for each shot; the counts are keyed by qubits, <code>q3q2q1q0</code>. A program that does contain them is re-run in full for every shot. If it contains a <code>MEASURE</code>, counts are keyed by the classical register, <code>c3c2c1c0</code>. Without a measure (only RESET/IF), one outcome per shot is sampled and keyed <code>q3q2q1q0</code>.</p>
+</div>
+<p>Bit indices must be 0 to 3. The classical bit is checked first:</p>
+<pre class="q4-error" data-error="E_CBIT_RANGE">MEASURE 0 -&gt; 4</pre>
+<p>Qubit indices must be 0 to 3 as well:</p>
+<pre class="q4-error" data-error="E_QUBIT_RANGE">H 4</pre>
+<details><summary>Exercise 4: a 2-bit random number</summary>
+<p>Solution: put two qubits in superposition and measure them; all four of <code>0000 0001 0010 0011</code> appear equally.</p>
+<pre class="q4">H 0
+H 1
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1</pre></details>
+</section>
+
+<section id="conditionals" data-step-title="Conditionals (IF)">
+<h2>Conditionals</h2>
+<p><code>IF c == v GATE ...</code> applies the gate only when classical bit c currently equals v (0 or 1). It guards gates only: not <code>MEASURE</code>, <code>RESET</code>, <code>BARRIER</code> or another <code>IF</code>. The guarded gate is validated even when the condition is false. This is how quantum teleportation applies its corrections after measuring:</p>
+<pre class="q4">RY 0 pi/3
+H 1
+CX 1 2
+CX 0 1
+H 0
+MEASURE 0 -&gt; 0
+MEASURE 1 -&gt; 1
+IF 1 == 1 X 2
+IF 0 == 1 Z 2
+RY 2 -pi/3
+MEASURE 2 -&gt; 2</pre>
+<p>See the full walk-through in <a href="examples-foundations.html#teleport">Examples: foundations</a>. The condition value must be 0 or 1:</p>
+<pre class="q4-error" data-error="E_PARSE">IF 0 == 2 X 1</pre>
+<details><summary>Exercise 5: copy a measured bit</summary>
+<p>Solution: measure qubit 0 (set to 1 first), then use IF to set qubit 1 when the bit is 1.</p>
+<pre class="q4">X 0
+MEASURE 0 -&gt; 0
+IF 0 == 1 X 1
+MEASURE 1 -&gt; 1</pre></details>
+
+<div class="guide-quiz" data-answer="a">
+  <div class="quiz-title">Check your understanding: conditional execution</div>
+  <p class="quiz-prompt">Suppose classical bit <code>0</code> is currently <code>0</code>, and the program executes <code>IF 0 == 1 X 4</code>. What happens?</p>
+  <div class="quiz-options">
+    <button type="button" class="quiz-option" data-choice="a"><span>It raises <code>E_QUBIT_RANGE</code> because the guarded gate is validated even when the condition is false</span></button>
+    <button type="button" class="quiz-option" data-choice="b"><span>It succeeds as a no-op because the condition is false</span></button>
+    <button type="button" class="quiz-option" data-choice="c"><span>It clamps qubit 4 to qubit 3 and applies <code>X 3</code></span></button>
+  </div>
+  <div class="quiz-feedback" aria-live="polite"></div>
+  <div class="quiz-explanation quiz-hidden">Per the KetZero specification, <code>IF c == v GATE ...</code> always validates the guarded gate (arity, qubit range, duplicates, and parameters) before checking the classical condition, so invalid instructions never slip through silently.</div>
+</div>
+</section>
+
+<section id="cli" data-step-title="Command line (CLI)">
+<h2>Command line</h2>
+<p>The <code>qsim4</code> command remains an alias for <code>ketzero</code>, so <code>qsim4 run prog.q4</code> works identically.</p>
+<pre class="console">ketzero run FILE [--shots N] [--seed S] [--state] [--json]
+ketzero examples list
+ketzero examples run NAME [--shots N] [--seed S] [--state] [--json]
+ketzero examples check
+ketzero repl [--seed S]</pre>
+<ul>
+  <li><code>ketzero run FILE</code> parses and runs a file. <code>--shots N</code> (1 to 100000, default 1024), <code>--seed S</code> for repeatable output, <code>--state</code> adds the final amplitudes, <code>--json</code> prints one line <code>{"shots":..,"counts":{..},"measured":..,"probabilities":[16 numbers]}</code> (plus <code>"state"</code> with <code>--state</code>).</li>
+  <li><code>ketzero examples list</code> shows the 12 bundled programs; <code>ketzero examples run NAME</code> runs one (same options as run); <code>ketzero examples check</code> runs all 12 against their expected results, prints <code>PASS name</code> or <code>FAIL name: ...</code> and <code>N/12 passed</code>.</li>
+</ul>
+<div class="table-wrap" style="overflow-x: auto; max-width: 100%;">
+<table>
+<tr><th>Exit code</th><th>Meaning</th></tr>
+<tr><td><code>0</code></td><td>Success (or every example passed in <code>examples check</code>)</td></tr>
+<tr><td><code>1</code></td><td>Unexpected internal error, or at least one example failed in <code>examples check</code></td></tr>
+<tr><td><code>2</code></td><td>User input error: invalid program, option, shot count, file, or example name (printed to stderr; stdout stays empty)</td></tr>
+</table>
+</div>
+</section>
+
+<section id="repl" data-step-title="Interactive REPL">
+<h2>REPL</h2>
+<p><code>ketzero repl</code> reads one statement per line and runs it on a live machine, so you build circuits interactively. After a <code>MEASURE</code> or <code>RESET</code> it prints the classical register as <code>c3c2c1c0 = 0000</code>.</p>
+<div class="table-wrap" style="overflow-x: auto; max-width: 100%;">
+<table>
+<tr><th>Command</th><th>Effect</th></tr>
+<tr><td><code>:state</code></td><td>show non-zero amplitudes and the classical register</td></tr>
+<tr><td><code>:probs</code></td><td>show outcome probabilities</td></tr>
+<tr><td><code>:reset</code></td><td>go back to |0000&gt; with a cleared register</td></tr>
+<tr><td><code>:load FILE</code></td><td>run a program file on the current machine, all or nothing</td></tr>
+<tr><td><code>:help</code></td><td>list commands</td></tr>
+<tr><td><code>:quit</code></td><td>leave (end of input also leaves)</td></tr>
+</table>
+</div>
+<pre class="console">q4&gt; H 0
+q4&gt; CX 0 1
+q4&gt; CX 0 9
+line 3, col 6: E_QUBIT_RANGE: ...
+q4&gt; :probs
+|0000&gt;  0.500000
+|0011&gt;  0.500000</pre>
+<div class="callout tip">
+  <p class="callout-title">Atomic failure and recovery</p>
+  <p><strong>A bad line leaves the machine unchanged.</strong> The error is printed to stderr and you carry on with the state you had; no work is lost. The zero-argument commands reject extra text (<code>:reset 2</code> is an error and does <em>not</em> reset), and <code>:load FILE</code> rolls back if any instruction in the file fails.</p>
+</div>
+</section>
+
+<section id="errors" data-step-title="Errors and debugging">
+<h2>Errors</h2>
+<p>Every error prints as</p>
+<pre class="console">line L, col C: E_CODE: message
+  hint: what to change</pre>
+<p>Line and column are 1-based (omitted for errors not from source, such as a missing file). The first error in the file is reported. Ten codes exist:</p>
+<div class="table-wrap" style="overflow-x: auto; max-width: 100%;">
+<table>
+<tr><th>Code</th><th>Cause</th><th>Example</th><th>Fix</th></tr>
+<tr><td>E_PARSE</td><td>bad syntax</td><td><code>H 1.5</code></td><td>use integer qubits and valid statements</td></tr>
+<tr><td>E_UNKNOWN_GATE</td><td>no such gate</td><td><code>HH 0</code></td><td>use a name from the gate table</td></tr>
+<tr><td>E_ARITY</td><td>wrong number of qubits or parameters</td><td><code>CX 0</code></td><td>give exactly what the gate takes</td></tr>
+<tr><td>E_QUBIT_RANGE</td><td>qubit not 0 to 3</td><td><code>H 4</code></td><td>use 0, 1, 2 or 3</td></tr>
+<tr><td>E_DUP_QUBIT</td><td>same qubit twice in one gate</td><td><code>CX 1 1</code></td><td>use distinct qubits</td></tr>
+<tr><td>E_PARAM</td><td>parameter is not a finite number</td><td><code>RZ 0 foo</code>, <code>RZ 0 1/0</code></td><td>use numbers, <code>pi</code> and + - * / only</td></tr>
+<tr><td>E_CBIT_RANGE</td><td>classical bit not 0 to 3</td><td><code>MEASURE 0 -&gt; 4</code></td><td>use 0 to 3</td></tr>
+<tr><td>E_SHOTS</td><td>shots not 1 to 100000</td><td><code>--shots 0</code></td><td>choose 1 to 100000</td></tr>
+<tr><td>E_FILE</td><td>file cannot be read</td><td><code>ketzero run missing.q4</code></td><td>check the path and that it is UTF-8 text</td></tr>
+<tr><td>E_EXAMPLE</td><td>unknown example name</td><td><code>examples run nope</code></td><td>pick a name from <code>examples list</code></td></tr>
+</table>
+</div>
+<div class="callout warn">
+  <p class="callout-title">Validation order</p>
+  <p>Checks happen in a fixed order for each gate: syntax, then unknown gate, arity (including surplus operands), qubit range, duplicate qubit, and finally parameter values. So <code>RX 4</code> reports <code>E_ARITY</code> (a parameter is missing) before <code>E_QUBIT_RANGE</code>.</p>
+</div>
+<pre class="q4-error" data-error="E_ARITY">RX 4</pre>
+<p><code>E_SHOTS</code>, <code>E_FILE</code> and <code>E_EXAMPLE</code> come from the command line, not from program text, so they have no program example.</p>
+<details><summary>Exercise 6: fix this program</summary>
+<pre class="q4-error" data-error="E_DUP_QUBIT">H 0
+CX 0 0</pre>
+<p>Solution: <code>CX 0 1</code>. The error is reported at line 2.</p>
+<pre class="q4">H 0
+CX 0 1</pre></details>
+
+<div class="guide-quiz" data-answer="b">
+  <div class="quiz-title">Check your understanding: error precedence</div>
+  <p class="quiz-prompt">Which error code does <code>RX 4</code> produce when parsed by KetZero?</p>
+  <div class="quiz-options">
+    <button type="button" class="quiz-option" data-choice="a"><span><code>E_QUBIT_RANGE</code> because qubit 4 is out of range</span></button>
+    <button type="button" class="quiz-option" data-choice="b"><span><code>E_ARITY</code> because <code>RX</code> requires 1 qubit and 1 angle parameter, and arity is checked before qubit range</span></button>
+    <button type="button" class="quiz-option" data-choice="c"><span><code>E_PARAM</code> because no angle was supplied</span></button>
+  </div>
+  <div class="quiz-feedback" aria-live="polite"></div>
+  <div class="quiz-explanation quiz-hidden">Arity is always checked before qubit ranges and parameter values. Since <code>RX</code> expects 1 qubit and 1 parameter, omitting the angle reports <code>E_ARITY</code> first.</div>
+</div>
+</section>
+</main>
+<footer class="guide-footer">
+  <p>Built by <a href="https://github.com/conductor-oss/conductor-software-factory" target="_blank" rel="noopener noreferrer">Conductor Software Factory</a></p>
+</footer>
+<script src="assets/traces.js"></script>
+<script src="assets/player.js"></script>
+<script src="assets/sandbox.js"></script>
+<script src="assets/guide-ui.js"></script>
+</body>
+</html>

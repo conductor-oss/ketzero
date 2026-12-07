@@ -1,0 +1,5 @@
+# Measuring one half of a Bell pair fixes the other: both bits always agree.
+H 0
+CX 0 1
+MEASURE 0 -> 0
+MEASURE 1 -> 1

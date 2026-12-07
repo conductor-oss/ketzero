@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KetZero guide: interactive quantum computing</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+<nav class="guide-nav" aria-label="Guide chapters">
+  <a class="guide-brand" href="index.html" aria-label="KetZero home"><span class="guide-logo" aria-hidden="true">|0⟩</span><span class="guide-brand-name">KetZero</span></a>
+  <a href="index.html" aria-current="page">Home</a>
+  <a href="how-quantum-computers-work.html">How quantum computers work</a>
+  <a href="examples-foundations.html">Examples: foundations</a>
+  <a href="examples-algorithms.html">Examples: algorithms</a>
+  <a href="writing-programs.html">Writing programs</a>
+  <button type="button" class="guide-theme-btn" data-action="toggle-theme">Theme</button>
+</nav>
+<main>
+  <section id="hero">
+    <h1>The KetZero interactive guide</h1>
+    <p class="lead">Learn how a 4-qubit quantum computer works step by step, experiment with live quantum circuits right in your browser, and master the <code>.q4</code> assembly language.</p>
+    <p><strong>KetZero</strong> is a 4-qubit, 4-classical-bit quantum computer simulator written in Rust. It ships with a readable <code>.q4</code> instruction language, a CLI, an interactive REPL, and 12 worked examples. Every animation and live widget on these pages runs real 16-amplitude state-vector math locally—no server, no install, and works straight from <code>file://</code>.</p>
+    <div class="callout tip">
+      <div class="callout-title">How to use this guide</div>
+      <p>Each chapter is organized into focused, bite-sized steps with a progress tracker, clickable circuit lines, amplitude inspectors, and quick self-check quizzes. Jump straight into the interactive gate pad below, or start Chapter 1.</p>
+      <div class="hero-actions">
+        <a class="guide-next-chapter" href="how-quantum-computers-work.html">Start Step 1: How Quantum Computers Work &rarr;</a>
+        <a class="guide-prev-btn" href="#try-it">Try the 4-qubit gate pad</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="learning-path">
+    <h2>Learning path</h2>
+    <p>Track your progress across all four chapters. Your completed steps are saved locally in your browser.</p>
+
+    <div class="module-grid">
+      <div class="card" data-module-chapter="concepts" data-total-steps="10">
+        <h3><a href="how-quantum-computers-work.html">1. How quantum computers work</a></h3>
+        <p>Start from classical bits and build up to superposition, complex amplitudes, interference, phase kickback, entanglement, and measurement.</p>
+        <div class="card-topics">
+          <span class="topic-tag">Superposition</span>
+          <span class="topic-tag">Gate Explorer</span>
+          <span class="topic-tag">Phase Kickback</span>
+          <span class="topic-tag">Entanglement</span>
+          <span class="topic-tag">Measurement</span>
+        </div>
+        <div class="card-meta">
+          <span>~15 min</span>
+          <span class="module-progress">10 steps</span>
+        </div>
+      </div>
+
+      <div class="card" data-module-chapter="foundations" data-total-steps="6">
+        <h3><a href="examples-foundations.html">2. Examples: foundations</a></h3>
+        <p>Step through the first six built-in programs line by line: Bell pair, 4-qubit GHZ, quantum RNG, superdense coding, teleportation, and Deutsch-Jozsa.</p>
+        <div class="card-topics">
+          <span class="topic-tag">bell</span>
+          <span class="topic-tag">ghz4</span>
+          <span class="topic-tag">qrng</span>
+          <span class="topic-tag">superdense</span>
+          <span class="topic-tag">teleport</span>
+          <span class="topic-tag">deutsch-jozsa</span>
+        </div>
+        <div class="card-meta">
+          <span>~15 min</span>
+          <span class="module-progress">6 steps</span>
+        </div>
+      </div>
+
+      <div class="card" data-module-chapter="algorithms" data-total-steps="6">
+        <h3><a href="examples-algorithms.html">3. Examples: algorithms</a></h3>
+        <p>Watch six classic quantum algorithms solve real problems: Bernstein-Vazirani, 2- and 3-qubit Grover search, QFT addition, phase estimation, and a full adder.</p>
+        <div class="card-topics">
+          <span class="topic-tag">bernstein-vazirani</span>
+          <span class="topic-tag">grover2</span>
+          <span class="topic-tag">grover3</span>
+          <span class="topic-tag">qft4</span>
+          <span class="topic-tag">phase-estimation</span>
+          <span class="topic-tag">full-adder</span>
+        </div>
+        <div class="card-meta">
+          <span>~20 min</span>
+          <span class="module-progress">6 steps</span>
+        </div>
+      </div>
+
+      <div class="card" data-module-chapter="programming" data-total-steps="10">
+        <h3><a href="writing-programs.html">4. Writing programs</a></h3>
+        <p>Write and run your own <code>.q4</code> programs in the live sandbox, then reference all 25 gates, <code>pi</code> expressions, CLI flags, REPL commands, and error codes.</p>
+        <div class="card-topics">
+          <span class="topic-tag">Build</span>
+          <span class="topic-tag">Live Sandbox</span>
+          <span class="topic-tag">25 Gates</span>
+          <span class="topic-tag">REPL</span>
+          <span class="topic-tag">Error Codes</span>
+        </div>
+        <div class="card-meta">
+          <span>~15 min</span>
+          <span class="module-progress">10 steps</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="module-progress-actions hub-footer-actions">
+      <button type="button" class="reset-progress-btn guide-prev-btn" data-action="reset-progress">Reset progress</button>
+    </div>
+  </section>
+
+  <section id="try-it">
+    <h2>Try a 4-qubit circuit right now</h2>
+    <p>Tap qubits and gates below to build a circuit interactively and watch all 16 basis-state amplitudes update in real time. Try this 3-tap Bell pair:</p>
+    <ol>
+      <li>Keep Target on <code>q0</code> and tap <strong>H</strong> (puts <code>q0</code> in superposition).</li>
+      <li>Tap Target <code>q1</code> (Control automatically stays on <code>q0</code>) and tap <strong>CX</strong> (entangles <code>q0</code> and <code>q1</code>).</li>
+      <li>Tap <strong>MEASURE ALL</strong> to collapse the state into the classical register, or tap any amplitude bar to inspect its complex value.</li>
+    </ol>
+    <div class="qsim-explorer"></div>
+  </section>
+
+  <section id="preview">
+    <h2>Interactive trace preview: Bell pair</h2>
+    <p>Every chapter includes step-by-step animated players like this one. Click any instruction line or timeline dot to jump to that step, tap any amplitude bar to inspect its complex amplitude and phase angle, or click <strong>Edit &amp; experiment live</strong> below the player to fork the circuit.</p>
+    <div class="qsim-player" data-program="bell"></div>
+  </section>
+
+  <section id="quick-cli">
+    <h2>Run the Rust simulator locally</h2>
+    <div class="card">
+      <h3>Build &amp; run from the repository root</h3>
+      <p>The guide runs offline in your browser. To execute <code>.q4</code> files from the terminal, verify all 12 examples, or start the interactive REPL, build the Rust CLI once:</p>
+      <pre class="shell">cargo build --release
+target/release/ketzero examples run bell --seed 7 --state
+target/release/ketzero examples check
+target/release/ketzero repl</pre>
+      <p class="meta">Need details or troubleshooting? See <a href="writing-programs.html#build">Build and install</a>, <a href="writing-programs.html#cli">Command line</a>, and <a href="writing-programs.html#repl">REPL</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="guide-footer">
+  <p>Built by <a href="https://github.com/conductor-oss/conductor-software-factory" target="_blank" rel="noopener noreferrer">Conductor Software Factory</a></p>
+</footer>
+<script src="assets/traces.js"></script>
+<script src="assets/player.js"></script>
+<script src="assets/sandbox.js"></script>
+<script src="assets/guide-ui.js"></script>
+</body>
+</html>
