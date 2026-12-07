@@ -108,6 +108,11 @@ and a tutorial on writing `.q4` programs: start at [guide/index.html](guide/inde
 (no server, no build step). To regenerate the animation traces after changing a program:
 `cargo run --release -q -p qsim4-guide` (`-- --check` verifies they are up to date).
 
+The guide is published to GitHub Pages at <https://conductor-oss.github.io/ketzero/> by
+`.github/workflows/pages.yml` on every push to `main` that touches `guide/`, `examples/` or `crates/`
+(the workflow fails if the traces are stale). One-time setup: in the repository's
+**Settings → Pages**, set **Source** to **GitHub Actions**.
+
 ## Tests
 
 ```

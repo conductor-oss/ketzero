@@ -1,0 +1,47 @@
+name: Deploy guide to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "guide/**"
+      - "examples/**"
+      - "crates/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # guide/assets/traces.js is generated from examples/ and guide/demos/ and committed;
+      # refuse to publish a guide whose animations no longer match the programs.
+      - name: Verify animation traces are up to date
+        run: cargo run --release --offline -q -p qsim4-guide -- --check
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: guide
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
