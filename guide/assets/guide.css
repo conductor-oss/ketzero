@@ -1458,3 +1458,18 @@ nav.guide-nav a.guide-brand:hover { background: transparent; color: var(--accent
   .guide-brand-name { display: none; }
   nav.guide-nav a.guide-brand { padding-right: 2px; }
 }
+
+/* ---------- GitHub link (nav, right side, before the theme toggle) ---------- */
+nav.guide-nav a.guide-github {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+nav.guide-nav a.guide-github + .guide-theme-btn {
+  margin-left: 0;
+}
+.guide-github-icon {
+  flex: none;
+  display: block;
+}
